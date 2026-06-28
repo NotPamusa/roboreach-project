@@ -1,0 +1,148 @@
+/**
+ * components/navbar.tsx
+ *
+ * Shared top navigation bar shown on all "logged-in" pages
+ * (home, admin, future pages). It is NOT shown on the pilot page,
+ * the landing page, or auth pages — those use their own layouts.
+ *
+ * This is a Server Component. The active-state logic for nav links
+ * lives in the `NavItem` client sub-component (navbar-item.tsx).
+ */
+
+import Link from "next/link";
+import { createClient } from "@/lib/supabase/server";
+import { LanguageSwitcher } from "@/components/language-switcher";
+import NavItem from "./navbar-item";
+import { Logo } from "./logo";
+
+// ── Types ────────────────────────────────────────────────────────────────────
+
+interface NavbarProps {
+  lang: string;
+  /** Translated strings — passed from the parent server layout */
+  dict: {
+    nav: { home: string; admin: string };
+    common: { logout: string };
+  };
+}
+
+// ── Avatar helpers ───────────────────────────────────────────────────────────
+
+/**
+ * Derives a 2-character avatar string from a username like "u1234567".
+ * Uses the first two numeric digits so different users are distinguishable.
+ * Falls back to "??" if parsing fails.
+ */
+function deriveInitials(username: string): string {
+  const digits = username.replace(/^u/i, "").slice(0, 2).toUpperCase();
+  return digits || "??";
+}
+
+// ── Navbar ───────────────────────────────────────────────────────────────────
+
+export default async function Navbar({ lang, dict }: NavbarProps) {
+  // Fetch session server-side — zero client JS cost
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  // Fetch the user's profile (role + username)
+  let profile: { username: string; role: string } | null = null;
+  if (user) {
+    const { data } = await supabase
+      .from("profiles")
+      .select("username, role")
+      .eq("id", user.id)
+      .single();
+    profile = data;
+  }
+
+  const isTeacher = profile?.role === "teacher";
+  const username = profile?.username ?? "";
+  const initials = deriveInitials(username);
+
+  return (
+    /*
+     * Fixed 44px height to match the design system.
+     * z-10 keeps the bar above the bubbles-layer (z-0).
+     * The bottom hairline uses 0.5px to match the design-example exactly.
+     */
+    <nav
+      className="relative z-10 flex items-center h-[44px] px-4 shrink-0"
+      style={{
+        background: "var(--d-surface)",
+        borderBottom: "0.5px solid var(--d-border)",
+      }}
+      aria-label="Main navigation"
+    >
+      {/* ── Logo ─────────────────────────────────────────────────────── */}
+      <Link
+        href={`/${lang}/home`}
+        className="flex items-center gap-2 pr-5 shrink-0 group"
+        style={{ borderRight: "0.5px solid var(--d-border)" }}
+        aria-label="RoboDive — tornar a l'inici"
+      >
+        <Logo />
+        <span className="text-[13px] font-medium text-d-text group-hover:text-white transition-colors">
+          RoboDive
+        </span>
+      </Link>
+
+      {/* ── Nav items ────────────────────────────────────────────────── */}
+      <div className="flex items-center h-full ml-1" role="list">
+        {/* Home — always visible */}
+        <NavItem href={`/${lang}/home`} label={dict.nav.home} />
+
+        {/* Admin — visible to teachers only */}
+        {isTeacher && (
+          <NavItem href={`/${lang}/admin`} label={dict.nav.admin} />
+        )}
+      </div>
+
+      {/* ── Right rail ───────────────────────────────────────────────── */}
+      <div className="ml-auto flex items-center gap-3">
+        {/* Language switcher */}
+        <LanguageSwitcher currentLang={lang} />
+
+        {/* User identity — role badge + avatar circle */}
+        {profile && (
+          <div className="flex items-center gap-2">
+            {/*
+             * "Instrument readout" label style from the design rules:
+             * 10px / 500 / tracked uppercase. Only shown for teachers.
+             */}
+            {isTeacher && (
+              <span
+                className="text-[9px] font-medium tracking-[0.1em] uppercase px-2 py-0.5 rounded"
+                style={{
+                  background: "rgba(26,110,181,0.15)",
+                  color: "var(--d-blue-bright)",
+                  border: "0.5px solid rgba(42,142,232,0.25)",
+                }}
+              >
+                Teacher
+              </span>
+            )}
+
+            {/*
+             * Avatar circle — shows derived initials from the numeric
+             * portion of the username (e.g. "u1234567" → "12").
+             */}
+            <div
+              className="w-[28px] h-[28px] rounded-full flex items-center justify-center text-[11px] font-medium shrink-0 select-none"
+              style={{
+                background: "var(--d-blue)",
+                color: "#e0f0ff",
+              }}
+              aria-label={`Usuari: ${username}`}
+              title={username}
+            >
+              {initials}
+            </div>
+          </div>
+        )}
+      </div>
+    </nav>
+  );
+}

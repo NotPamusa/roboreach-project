@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html>
+
+<body>
+    <script>
+        const socket = new WebSocket('ws://172.20.10.3:81');
+        socket.onopen = () => console.log('Connected!');
+        socket.onerror = (e) => console.error('Error:', e);
+        socket.onmessage = (e) => console.log('Message:', e.data);
+    </script>
+</body>
+
+</html>

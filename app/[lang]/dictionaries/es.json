@@ -1,0 +1,45 @@
+{
+  "common": {
+    "appName": "RoboDive",
+    "login": "Iniciar sesión",
+    "logout": "Cerrar sesión",
+    "language": "Idioma"
+  },
+  "nav": {
+    "home": "Inicio",
+    "admin": "Administración"
+  },
+  "landing": {
+    "title": "Bienvenido a RoboDive",
+    "subtitle": "Plataforma de pilotaje de ROV submarino"
+  },
+  "auth": {
+    "loginTitle": "Inicia sesión en RoboDive",
+    "loginHint": "Usa tus credenciales para acceder."
+  },
+  "home": {
+    "title": "Inicio",
+    "greeting": "Bienvenido/a,",
+    "yourRov": "Tu ROV",
+    "noRovAssigned": "No tienes ningún ROV asignado.",
+    "noRovHint": "Ve a la selección de ROVs para reclamar uno.",
+    "launchPilot": "Iniciar pilotaje",
+    "rovFleet": "Flota de ROVs",
+    "selectRov": "Seleccionar ROV",
+    "statusOnline": "En línea",
+    "statusOffline": "Fuera de línea",
+    "statusInUse": "En uso",
+    "goToSelection": "Ir a selección de ROVs"
+  },
+  "admin": {
+    "title": "Panel del profesor",
+    "manageUsers": "Gestiona usuarios y ROVs aquí."
+  },
+  "pilot": {
+    "piloting": "Pilotando",
+    "releaseRov": "Liberar ROV",
+    "primaryCamera": "Cámara principal (WebRTC)",
+    "secondaryCamera": "Cámara secundaria / Telemetría",
+    "joystick": "Área del joystick"
+  }
+}

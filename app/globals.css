@@ -1,26 +1,126 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --color-background: var(--d-bg);
+  --color-foreground: var(--d-text);
+  --font-sans: var(--font-sans);
   --font-mono: var(--font-geist-mono);
+  
+  --color-d-bg: var(--d-bg);
+  --color-d-surface: var(--d-surface);
+  --color-d-card: var(--d-card);
+  --color-d-border: var(--d-border);
+  --color-d-border-bright: var(--d-border-bright);
+  --color-d-blue: var(--d-blue);
+  --color-d-blue-bright: var(--d-blue-bright);
+  --color-d-blue-muted: var(--d-blue-muted);
+  --color-d-text: var(--d-text);
+  --color-d-text-muted: var(--d-text-muted);
+  --color-d-text-dim: var(--d-text-dim);
+  --color-d-teal: var(--d-teal);
+  --color-d-teal-bright: var(--d-teal-bright);
+  --color-d-amber: var(--d-amber);
+  --color-d-amber-bright: var(--d-amber-bright);
+  --color-d-red: var(--d-red);
+  --color-d-red-bright: var(--d-red-bright);
+  --color-d-green-bright: var(--d-green-bright);
+
+  /* Shadcn overrides */
+  --color-border: var(--d-border);
+  --color-input: var(--d-border);
+  --color-ring: var(--d-blue-bright);
+  --color-destructive: var(--d-red-bright);
+  --color-muted: var(--d-surface);
+  --color-muted-foreground: var(--d-text-muted);
+  --color-card: var(--d-card);
+  --color-card-foreground: var(--d-text);
+  --color-primary: var(--d-blue);
+  --color-primary-foreground: #e0f0ff;
+  --color-popover: var(--d-surface);
+  --color-popover-foreground: var(--d-text);
+  
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+:root {
+  /* DeepDive Design System */
+  --d-bg: #080f1c;
+  --d-surface: #0d1a2e;
+  --d-card: #111f36;
+  --d-border: #1a3352;
+  --d-border-bright: #1e4a7a;
+  --d-blue: #1a6eb5;
+  --d-blue-bright: #2a8ee8;
+  --d-blue-muted: #4a7da8;
+  --d-text: #d4e8f8;
+  --d-text-muted: #5a84a8;
+  --d-text-dim: #3a5a78;
+  --d-teal: #0d6e56;
+  --d-teal-bright: #1a9e78;
+  --d-amber: #9a6a10;
+  --d-amber-bright: #d4920a;
+  --d-red: #8b2020;
+  --d-red-bright: #e04040;
+  --d-green-bright: #3ad878;
+
+  --radius: 0.625rem;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-d-bg text-d-text antialiased;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Animation for live-status chip dot (matches design-example .dot-pulse) */
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.35; }
+}
+
+/* Animations for bubbles */
+@keyframes bubble-rise {
+  0% {
+    transform: translateY(110vh) scale(0.5);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.3;
+  }
+  80% {
+    opacity: 0.3;
+  }
+  100% {
+    transform: translateY(-10vh) scale(1.2);
+    opacity: 0;
+  }
+}
+
+.bubble {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.05));
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  animation: bubble-rise infinite linear;
+}
+
+.bubbles-layer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
 }

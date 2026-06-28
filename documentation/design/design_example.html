@@ -1,0 +1,962 @@
+NOTE: THIS HTML FILE IS ONLY A DESIGN EXAMPLE, AND THE TEXT/VIEWS ARE NOT MEANT TO BE REPLICATED.
+ONLY USE THE COLOR SCHEMES AND UI STYLES AS INSPIRATION.
+THE FIELDS ARE NOT NECESSARILY CORRECT, OR MAY NOT MAKE ANY SENSE AT ALL, FOR EXAMPLE THE ROV CONNECTION WILL NOT SHOW
+IP/WEBSOCKET PORT/CONTROL PROTOCOL TO THE USER. AND MANY OTHER CASES.
+
+
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  :root {
+    --d-bg: #080f1c;
+    --d-surface: #0d1a2e;
+    --d-card: #111f36;
+    --d-border: #1a3352;
+    --d-border-bright: #1e4a7a;
+    --d-blue: #1a6eb5;
+    --d-blue-bright: #2a8ee8;
+    --d-blue-muted: #4a7da8;
+    --d-text: #d4e8f8;
+    --d-text-muted: #5a84a8;
+    --d-text-dim: #3a5a78;
+    --d-teal: #0d6e56;
+    --d-teal-bright: #1a9e78;
+    --d-amber: #9a6a10;
+    --d-amber-bright: #d4920a;
+    --d-red: #8b2020;
+    --d-red-bright: #e04040;
+    --d-green-bright: #3ad878;
+  }
+
+  .sys {
+    font-family: var(--font-sans, system-ui, sans-serif);
+    background: var(--d-bg);
+    border-radius: 12px;
+    border: 0.5px solid var(--d-border);
+    overflow: hidden;
+  }
+
+  .sys-nav {
+    background: var(--d-surface);
+    border-bottom: 0.5px solid var(--d-border);
+    padding: 0 16px;
+    display: flex;
+    align-items: center;
+    gap: 0;
+    height: 44px;
+  }
+
+  .nav-logo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-right: 20px;
+    border-right: 0.5px solid var(--d-border);
+    margin-right: 4px;
+  }
+
+  .nav-hexmark {
+    width: 24px;
+    height: 24px;
+  }
+
+  .nav-name {
+    color: var(--d-text);
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .nav-item {
+    padding: 0 12px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    font-size: 12px;
+    color: var(--d-text-muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    gap: 5px;
+  }
+
+  .nav-item:hover {
+    color: var(--d-text);
+  }
+
+  .nav-item.active {
+    color: var(--d-blue-bright);
+    border-bottom-color: var(--d-blue-bright);
+  }
+
+  .nav-right {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--d-blue);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 500;
+    color: #e0f0ff;
+  }
+
+  .pages {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    background: var(--d-border);
+  }
+
+  .page-header {
+    background: var(--d-bg);
+    padding: 6px 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .page-tag {
+    background: var(--d-card);
+    border: 0.5px solid var(--d-border);
+    border-radius: 4px;
+    padding: 2px 8px;
+    font-size: 10px;
+    color: var(--d-text-muted);
+    font-weight: 500;
+    letter-spacing: 0.05em;
+  }
+
+  .page-title {
+    font-size: 11px;
+    color: var(--d-text-dim);
+  }
+
+  .page-body {
+    background: var(--d-bg);
+    padding: 16px;
+  }
+
+  .section-label {
+    font-size: 9px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--d-text-dim);
+    margin-bottom: 10px;
+  }
+
+  .card {
+    background: var(--d-card);
+    border: 0.5px solid var(--d-border);
+    border-radius: 8px;
+    padding: 12px 14px;
+  }
+
+  .card-sm {
+    background: var(--d-card);
+    border: 0.5px solid var(--d-border);
+    border-radius: 6px;
+    padding: 9px 11px;
+  }
+
+  .row {
+    display: flex;
+    gap: 10px;
+  }
+
+  .col {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .flex1 {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .stat-num {
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--d-text);
+    line-height: 1.1;
+  }
+
+  .stat-label {
+    font-size: 10px;
+    color: var(--d-text-muted);
+    margin-top: 2px;
+  }
+
+  .stat-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 10px;
+    font-weight: 500;
+    margin-top: 4px;
+  }
+
+  .badge-up {
+    color: var(--d-green-bright);
+  }
+
+  .badge-warn {
+    color: var(--d-amber-bright);
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 99px;
+    font-size: 10px;
+    font-weight: 500;
+  }
+
+  .chip-live {
+    background: rgba(58, 216, 120, 0.12);
+    color: var(--d-green-bright);
+    border: 0.5px solid rgba(58, 216, 120, 0.25);
+  }
+
+  .chip-offline {
+    background: rgba(90, 132, 168, 0.12);
+    color: var(--d-text-muted);
+    border: 0.5px solid var(--d-border);
+  }
+
+  .chip-warn {
+    background: rgba(212, 146, 10, 0.12);
+    color: var(--d-amber-bright);
+    border: 0.5px solid rgba(212, 146, 10, 0.25);
+  }
+
+  .chip-blue {
+    background: rgba(26, 110, 181, 0.15);
+    color: var(--d-blue-bright);
+    border: 0.5px solid rgba(42, 142, 232, 0.25);
+  }
+
+  .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .dot-pulse {
+    animation: p 1.4s ease-in-out infinite;
+  }
+
+  @keyframes p {
+
+    0%,
+    100% {
+      opacity: 1
+    }
+
+    50% {
+      opacity: .35
+    }
+  }
+
+  .divider {
+    height: 0.5px;
+    background: var(--d-border);
+    margin: 10px 0;
+  }
+
+  .hdivider {
+    width: 0.5px;
+    background: var(--d-border);
+  }
+
+  .label {
+    font-size: 10px;
+    color: var(--d-text-muted);
+    margin-bottom: 3px;
+  }
+
+  .value {
+    font-size: 13px;
+    color: var(--d-text);
+    font-weight: 500;
+  }
+
+  .value-sm {
+    font-size: 12px;
+    color: var(--d-text);
+  }
+
+  .muted {
+    color: var(--d-text-muted);
+    font-size: 11px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 12px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 0.5px solid var(--d-border-bright);
+    color: var(--d-text-muted);
+    background: var(--d-card);
+  }
+
+  .btn:hover {
+    color: var(--d-text);
+    background: #182a42;
+  }
+
+  .btn-primary {
+    background: var(--d-blue);
+    border-color: var(--d-blue-bright);
+    color: #e0f0ff;
+  }
+
+  .btn-danger {
+    background: rgba(139, 32, 32, 0.3);
+    border-color: var(--d-red-bright);
+    color: #f87171;
+  }
+
+  .progress-track {
+    height: 3px;
+    background: var(--d-border);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-top: 6px;
+  }
+
+  .progress-fill {
+    height: 100%;
+    border-radius: 2px;
+    background: var(--d-blue);
+  }
+
+  .progress-fill.green {
+    background: var(--d-green-bright);
+  }
+
+  .progress-fill.amber {
+    background: var(--d-amber-bright);
+  }
+
+  .list-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 0;
+    border-bottom: 0.5px solid var(--d-border);
+  }
+
+  .list-row:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+
+  .cam-thumb {
+    aspect-ratio: 16/9;
+    background: #040d18;
+    border-radius: 5px;
+    border: 0.5px solid var(--d-border);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .cam-thumb-label {
+    position: absolute;
+    bottom: 4px;
+    left: 5px;
+    font-size: 9px;
+    color: var(--d-text-dim);
+    background: rgba(0, 0, 0, 0.5);
+    padding: 1px 5px;
+    border-radius: 3px;
+  }
+
+  .form-field {
+    background: #090e1a;
+    border: 0.5px solid var(--d-border);
+    border-radius: 6px;
+    padding: 7px 10px;
+    font-size: 12px;
+    color: var(--d-text-muted);
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .form-label {
+    font-size: 10px;
+    color: var(--d-text-dim);
+    margin-bottom: 3px;
+  }
+
+  .timeline-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    border: 1.5px solid var(--d-blue-bright);
+    background: var(--d-bg);
+    flex-shrink: 0;
+  }
+
+  .timeline-line {
+    width: 0.5px;
+    height: 14px;
+    background: var(--d-border);
+    margin: 1px auto;
+  }
+
+  .color-swatch {
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+
+  .page-section {
+    background: var(--d-bg);
+  }
+
+  .depth-bar {
+    width: 8px;
+    border-radius: 4px;
+    background: var(--d-border);
+    overflow: hidden;
+    align-self: stretch;
+  }
+
+  .depth-fill {
+    border-radius: 4px;
+    background: var(--d-blue);
+    width: 100%;
+    margin-top: auto;
+  }
+
+  .grid2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .grid3 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+  }
+
+  .grid4 {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+</style>
+
+<h2 class="sr-only">ROV web app complete design system showing all pages: dashboard, pilot view, fleet, logs, settings,
+  and design tokens</h2>
+
+<div class="sys">
+
+  <div class="sys-nav">
+    <div class="nav-logo">
+      <svg class="nav-hexmark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M12 3 L20 7.5 L20 16.5 L12 21 L4 16.5 L4 7.5 Z" stroke="#2a8ee8" stroke-width="1.5" fill="none" />
+        <circle cx="12" cy="12" r="2.5" fill="#2a8ee8" />
+        <line x1="12" y1="9.5" x2="12" y2="6" stroke="#2a8ee8" stroke-width="1.2" />
+      </svg>
+      <span class="nav-name">DeepDrive</span>
+    </div>
+    <div class="nav-item active"><i class="ti ti-layout-dashboard" style="font-size:13px"
+        aria-hidden="true"></i>Dashboard</div>
+    <div class="nav-item"><i class="ti ti-submarine" style="font-size:13px" aria-hidden="true"></i>Pilot</div>
+    <div class="nav-item"><i class="ti ti-topology-star" style="font-size:13px" aria-hidden="true"></i>Fleet</div>
+    <div class="nav-item"><i class="ti ti-timeline" style="font-size:13px" aria-hidden="true"></i>Logs</div>
+    <div class="nav-item"><i class="ti ti-school" style="font-size:13px" aria-hidden="true"></i>Learn</div>
+    <div class="nav-right">
+      <div class="chip chip-live"><span class="dot dot-pulse"></span>Pool online</div>
+      <div class="avatar">AS</div>
+    </div>
+  </div>
+
+  <div class="pages">
+
+    <div class="page-section">
+      <div class="page-header">
+        <div class="page-tag">Page 1</div>
+        <div class="page-title">Dashboard — mission home screen</div>
+      </div>
+      <div class="page-body">
+        <div class="row">
+          <div class="col flex1">
+            <div class="section-label">Your session</div>
+            <div class="card">
+              <div class="row" style="align-items:flex-start">
+                <div class="flex1">
+                  <div class="label">Team</div>
+                  <div class="value">Barracuda Squad</div>
+                  <div style="margin-top:6px">
+                    <div class="label">ROV assigned</div>
+                    <div class="value">Nemo-3 <span class="muted">/ ESP32-C3</span></div>
+                  </div>
+                </div>
+                <div class="hdivider" style="align-self:stretch"></div>
+                <div style="flex:0 0 80px">
+                  <div class="label">Session time</div>
+                  <div style="font-size:20px;font-weight:500;color:var(--d-text);font-variant-numeric:tabular-nums">
+                    12:47</div>
+                  <div class="chip chip-live" style="margin-top:4px"><span class="dot dot-pulse"></span>Live</div>
+                </div>
+              </div>
+            </div>
+            <div class="grid4">
+              <div class="card-sm">
+                <div class="stat-label">Depth</div>
+                <div class="stat-num" style="font-size:18px">1.4<span
+                    style="font-size:11px;color:var(--d-text-muted)">m</span></div>
+              </div>
+              <div class="card-sm">
+                <div class="stat-label">Battery</div>
+                <div class="stat-num" style="font-size:18px;color:var(--d-green-bright)">82<span
+                    style="font-size:11px">%</span></div>
+              </div>
+              <div class="card-sm">
+                <div class="stat-label">Ping</div>
+                <div class="stat-num" style="font-size:18px;color:var(--d-amber-bright)">48<span
+                    style="font-size:11px;color:var(--d-text-muted)">ms</span></div>
+              </div>
+              <div class="card-sm">
+                <div class="stat-label">Temp</div>
+                <div class="stat-num" style="font-size:18px">24<span
+                    style="font-size:11px;color:var(--d-text-muted)">°C</span></div>
+              </div>
+            </div>
+            <div class="btn btn-primary" style="align-self:flex-start"><i class="ti ti-player-play"
+                style="font-size:12px" aria-hidden="true"></i>Launch pilot view</div>
+          </div>
+
+          <div class="hdivider"></div>
+
+          <div class="col" style="flex:0 0 200px">
+            <div class="section-label">Pool cameras</div>
+            <div class="cam-thumb">
+              <svg width="48" height="28" viewBox="0 0 48 28" fill="none" aria-hidden="true" style="opacity:.18">
+                <rect x="6" y="5" width="36" height="18" rx="4" stroke="#60a5fa" stroke-width="1.5" />
+                <circle cx="18" cy="14" r="4" stroke="#60a5fa" stroke-width="1.2" />
+                <line x1="28" y1="10" x2="38" y2="10" stroke="#60a5fa" stroke-width="1" />
+                <line x1="28" y1="14" x2="36" y2="14" stroke="#60a5fa" stroke-width="1" />
+              </svg>
+              <div class="cam-thumb-label">Pool · North</div>
+              <div style="position:absolute;top:4px;right:4px">
+                <div class="chip chip-live" style="padding:1px 5px;font-size:9px"><span class="dot"
+                    style="width:4px;height:4px"></span>Live</div>
+              </div>
+            </div>
+            <div class="cam-thumb" style="opacity:.6">
+              <svg width="48" height="28" viewBox="0 0 48 28" fill="none" aria-hidden="true" style="opacity:.18">
+                <rect x="6" y="5" width="36" height="18" rx="4" stroke="#60a5fa" stroke-width="1.5" />
+              </svg>
+              <div class="cam-thumb-label">Pool · South</div>
+            </div>
+            <div class="cam-thumb" style="opacity:.6">
+              <svg width="48" height="28" viewBox="0 0 48 28" fill="none" aria-hidden="true" style="opacity:.18">
+                <rect x="6" y="5" width="36" height="18" rx="4" stroke="#60a5fa" stroke-width="1.5" />
+              </svg>
+              <div class="cam-thumb-label">Overhead</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="page-section">
+      <div class="page-header">
+        <div class="page-tag">Page 2</div>
+        <div class="page-title">Fleet view — all ROVs at a glance</div>
+      </div>
+      <div class="page-body">
+        <div class="section-label">ROVs in pool</div>
+        <div class="grid3">
+          <div class="card" style="border-color:var(--d-blue);">
+            <div class="row" style="align-items:center;margin-bottom:8px">
+              <div style="flex:1">
+                <div class="value">Nemo-3</div>
+                <div class="muted">Barracuda Squad · you</div>
+              </div>
+              <div class="chip chip-live"><span class="dot dot-pulse"></span>Active</div>
+            </div>
+            <div class="divider" style="margin:6px 0"></div>
+            <div class="grid2" style="gap:6px">
+              <div>
+                <div class="label">Depth</div>
+                <div style="font-size:12px;color:var(--d-text)">1.4 m</div>
+              </div>
+              <div>
+                <div class="label">Battery</div>
+                <div style="font-size:12px;color:var(--d-green-bright)">82%</div>
+              </div>
+            </div>
+            <div class="progress-track" style="margin-top:8px">
+              <div class="progress-fill green" style="width:82%"></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="row" style="align-items:center;margin-bottom:8px">
+              <div style="flex:1">
+                <div class="value">Titan-1</div>
+                <div class="muted">Stingray Squad</div>
+              </div>
+              <div class="chip chip-live"><span class="dot dot-pulse"></span>Active</div>
+            </div>
+            <div class="divider" style="margin:6px 0"></div>
+            <div class="grid2" style="gap:6px">
+              <div>
+                <div class="label">Depth</div>
+                <div style="font-size:12px;color:var(--d-text)">0.8 m</div>
+              </div>
+              <div>
+                <div class="label">Battery</div>
+                <div style="font-size:12px;color:var(--d-amber-bright)">41%</div>
+              </div>
+            </div>
+            <div class="progress-track" style="margin-top:8px">
+              <div class="progress-fill amber" style="width:41%"></div>
+            </div>
+          </div>
+          <div class="card" style="opacity:.55">
+            <div class="row" style="align-items:center;margin-bottom:8px">
+              <div style="flex:1">
+                <div class="value">Depth-2</div>
+                <div class="muted">Unassigned</div>
+              </div>
+              <div class="chip chip-offline">Docked</div>
+            </div>
+            <div class="divider" style="margin:6px 0"></div>
+            <div class="grid2" style="gap:6px">
+              <div>
+                <div class="label">Depth</div>
+                <div style="font-size:12px;color:var(--d-text)">— m</div>
+              </div>
+              <div>
+                <div class="label">Battery</div>
+                <div style="font-size:12px;color:var(--d-text)">100%</div>
+              </div>
+            </div>
+            <div class="progress-track" style="margin-top:8px">
+              <div class="progress-fill green" style="width:100%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="page-section">
+      <div class="page-header">
+        <div class="page-tag">Page 3</div>
+        <div class="page-title">Mission log — session history and telemetry replay</div>
+      </div>
+      <div class="page-body">
+        <div class="row" style="align-items:flex-start;gap:14px">
+          <div class="col flex1">
+            <div class="section-label">Today · Session 3</div>
+            <div class="card">
+              <div class="list-row">
+                <div style="display:flex;flex-direction:column;align-items:center">
+                  <div class="timeline-dot" style="border-color:var(--d-blue-bright)"></div>
+                  <div class="timeline-line"></div>
+                </div>
+                <div class="flex1">
+                  <div style="font-size:11px;color:var(--d-text);font-weight:500">Dive started</div>
+                  <div class="muted">09:42 · Nemo-3 deployed</div>
+                </div>
+                <div class="chip chip-blue">Start</div>
+              </div>
+              <div class="list-row">
+                <div style="display:flex;flex-direction:column;align-items:center">
+                  <div class="timeline-dot" style="border-color:var(--d-green-bright)"></div>
+                  <div class="timeline-line"></div>
+                </div>
+                <div class="flex1">
+                  <div style="font-size:11px;color:var(--d-text);font-weight:500">Max depth reached</div>
+                  <div class="muted">09:51 · 2.3 m</div>
+                </div>
+                <div class="chip chip-live">Record</div>
+              </div>
+              <div class="list-row">
+                <div style="display:flex;flex-direction:column;align-items:center">
+                  <div class="timeline-dot" style="border-color:var(--d-amber-bright)"></div>
+                  <div class="timeline-line"></div>
+                </div>
+                <div class="flex1">
+                  <div style="font-size:11px;color:var(--d-text);font-weight:500">Low battery warning</div>
+                  <div class="muted">10:04 · 30% threshold</div>
+                </div>
+                <div class="chip chip-warn">Warning</div>
+              </div>
+              <div class="list-row" style="border-bottom:none">
+                <div style="display:flex;flex-direction:column;align-items:center">
+                  <div class="timeline-dot" style="border-color:var(--d-text-dim)"></div>
+                </div>
+                <div class="flex1">
+                  <div style="font-size:11px;color:var(--d-text);font-weight:500">Surfaced</div>
+                  <div class="muted">10:08 · 26 min total</div>
+                </div>
+                <div class="chip chip-offline">End</div>
+              </div>
+            </div>
+          </div>
+          <div class="col" style="flex:0 0 160px">
+            <div class="section-label">Stats</div>
+            <div class="card-sm">
+              <div class="stat-label">Max depth</div>
+              <div style="font-size:16px;font-weight:500;color:var(--d-text)">2.3 m</div>
+            </div>
+            <div class="card-sm">
+              <div class="stat-label">Distance</div>
+              <div style="font-size:16px;font-weight:500;color:var(--d-text)">48 m</div>
+            </div>
+            <div class="card-sm">
+              <div class="stat-label">Duration</div>
+              <div style="font-size:16px;font-weight:500;color:var(--d-text)">26 min</div>
+            </div>
+            <div style="display:flex;gap:6px;margin-top:2px">
+              <div class="btn" style="flex:1;justify-content:center;font-size:10px"><i class="ti ti-download"
+                  style="font-size:11px" aria-hidden="true"></i>Export</div>
+              <div class="btn" style="flex:1;justify-content:center;font-size:10px"><i class="ti ti-player-play"
+                  style="font-size:11px" aria-hidden="true"></i>Replay</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="page-section">
+      <div class="page-header">
+        <div class="page-tag">Page 4</div>
+        <div class="page-title">Learn — concepts, build guides, and challenges</div>
+      </div>
+      <div class="page-body">
+        <div class="grid3">
+          <div class="card" style="display:flex;flex-direction:column;gap:8px">
+            <div
+              style="width:32px;height:32px;border-radius:8px;background:rgba(26,110,181,0.15);border:0.5px solid rgba(42,142,232,0.25);display:flex;align-items:center;justify-content:center">
+              <i class="ti ti-atom" style="font-size:16px;color:var(--d-blue-bright)" aria-hidden="true"></i>
+            </div>
+            <div class="value-sm" style="font-weight:500">Buoyancy basics</div>
+            <div class="muted" style="line-height:1.5">Why ROVs sink, float, and hover — Archimedes explained.</div>
+            <div style="margin-top:auto">
+              <div class="progress-track">
+                <div class="progress-fill green" style="width:100%"></div>
+              </div>
+              <div class="muted" style="margin-top:4px">Complete</div>
+            </div>
+          </div>
+          <div class="card" style="display:flex;flex-direction:column;gap:8px">
+            <div
+              style="width:32px;height:32px;border-radius:8px;background:rgba(26,110,181,0.15);border:0.5px solid rgba(42,142,232,0.25);display:flex;align-items:center;justify-content:center">
+              <i class="ti ti-bolt" style="font-size:16px;color:var(--d-blue-bright)" aria-hidden="true"></i>
+            </div>
+            <div class="value-sm" style="font-weight:500">Thruster theory</div>
+            <div class="muted" style="line-height:1.5">How brushless motors and ESCs generate thrust underwater.</div>
+            <div style="margin-top:auto">
+              <div class="progress-track">
+                <div class="progress-fill" style="width:60%"></div>
+              </div>
+              <div class="muted" style="margin-top:4px">60% done</div>
+            </div>
+          </div>
+          <div class="card" style="display:flex;flex-direction:column;gap:8px;opacity:.7">
+            <div
+              style="width:32px;height:32px;border-radius:8px;background:rgba(90,132,168,0.1);border:0.5px solid var(--d-border);display:flex;align-items:center;justify-content:center">
+              <i class="ti ti-lock" style="font-size:16px;color:var(--d-text-dim)" aria-hidden="true"></i>
+            </div>
+            <div class="value-sm" style="font-weight:500">PID control loops</div>
+            <div class="muted" style="line-height:1.5">How your ESP32 stabilises depth automatically.</div>
+            <div style="margin-top:auto">
+              <div class="progress-track">
+                <div class="progress-fill" style="width:0%"></div>
+              </div>
+              <div class="muted" style="margin-top:4px">Locked — finish Thruster theory first</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="page-section">
+      <div class="page-header">
+        <div class="page-tag">Page 5</div>
+        <div class="page-title">Settings — ROV config, network, and team</div>
+      </div>
+      <div class="page-body">
+        <div class="row" style="align-items:flex-start">
+          <div class="col flex1">
+            <div class="section-label">ROV connection</div>
+            <div class="card">
+              <div class="form-label">ESP32 IP address</div>
+              <div class="form-field"><span>192.168.1.42</span>
+                <div class="chip chip-live" style="font-size:9px"><span class="dot dot-pulse"></span>Reachable</div>
+              </div>
+              <div class="form-label">WebSocket port</div>
+              <div class="form-field"><span>81</span></div>
+              <div class="form-label">Control protocol</div>
+              <div class="form-field"><span>JSON over WS</span><i class="ti ti-chevron-down"
+                  style="font-size:12px;color:var(--d-text-muted)" aria-hidden="true"></i></div>
+            </div>
+          </div>
+          <div class="col flex1">
+            <div class="section-label">Camera streams</div>
+            <div class="card">
+              <div class="list-row">
+                <i class="ti ti-video" style="font-size:14px;color:var(--d-blue-muted)" aria-hidden="true"></i>
+                <div class="flex1">
+                  <div class="value-sm">Pool · North</div>
+                  <div class="muted">rtsp://192.168.1.10:554/stream</div>
+                </div>
+                <div class="chip chip-live" style="font-size:9px">On</div>
+              </div>
+              <div class="list-row">
+                <i class="ti ti-video" style="font-size:14px;color:var(--d-blue-muted)" aria-hidden="true"></i>
+                <div class="flex1">
+                  <div class="value-sm">ROV cam</div>
+                  <div class="muted">rtsp://192.168.1.42:554/cam</div>
+                </div>
+                <div class="chip chip-live" style="font-size:9px">On</div>
+              </div>
+              <div class="list-row" style="border-bottom:none">
+                <i class="ti ti-video" style="font-size:14px;color:var(--d-text-dim)" aria-hidden="true"></i>
+                <div class="flex1">
+                  <div class="value-sm" style="opacity:.5">Overhead</div>
+                  <div class="muted">Not configured</div>
+                </div>
+                <div class="chip chip-offline" style="font-size:9px">Off</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="page-section">
+      <div class="page-header">
+        <div class="page-tag">Design system</div>
+        <div class="page-title">Color, type, and component tokens</div>
+      </div>
+      <div class="page-body">
+        <div class="row" style="gap:14px;align-items:flex-start">
+
+          <div class="col flex1">
+            <div class="section-label">Palette</div>
+            <div class="card" style="display:flex;flex-direction:column;gap:8px">
+              <div class="row" style="align-items:center;gap:8px">
+                <div class="color-swatch" style="background:#2a8ee8"></div>
+                <div>
+                  <div style="font-size:11px;color:var(--d-text);font-weight:500">Ocean blue</div>
+                  <div class="muted">Primary action, active states</div>
+                </div>
+              </div>
+              <div class="row" style="align-items:center;gap:8px">
+                <div class="color-swatch" style="background:#3ad878"></div>
+                <div>
+                  <div style="font-size:11px;color:var(--d-text);font-weight:500">Bioluminescent green</div>
+                  <div class="muted">Healthy, connected, success</div>
+                </div>
+              </div>
+              <div class="row" style="align-items:center;gap:8px">
+                <div class="color-swatch" style="background:#d4920a"></div>
+                <div>
+                  <div style="font-size:11px;color:var(--d-text);font-weight:500">Warning amber</div>
+                  <div class="muted">Caution — low battery, high ping</div>
+                </div>
+              </div>
+              <div class="row" style="align-items:center;gap:8px">
+                <div class="color-swatch" style="background:#e04040"></div>
+                <div>
+                  <div style="font-size:11px;color:var(--d-text);font-weight:500">Emergency red</div>
+                  <div class="muted">Stop, disconnect, critical fault</div>
+                </div>
+              </div>
+              <div class="row" style="align-items:center;gap:8px">
+                <div class="color-swatch" style="background:#4a7da8"></div>
+                <div>
+                  <div style="font-size:11px;color:var(--d-text);font-weight:500">Deep muted</div>
+                  <div class="muted">Secondary labels, inactive text</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="section-label" style="margin-top:6px">Surfaces (light → dark)</div>
+            <div style="display:flex;gap:5px">
+              <div style="flex:1;height:20px;border-radius:4px;background:#0d1a2e;border:0.5px solid var(--d-border)">
+              </div>
+              <div style="flex:1;height:20px;border-radius:4px;background:#111f36;border:0.5px solid var(--d-border)">
+              </div>
+              <div style="flex:1;height:20px;border-radius:4px;background:#182a42;border:0.5px solid var(--d-border)">
+              </div>
+              <div style="flex:1;height:20px;border-radius:4px;background:#1a3352;border:0.5px solid var(--d-border)">
+              </div>
+            </div>
+          </div>
+
+          <div class="hdivider"></div>
+
+          <div class="col flex1">
+            <div class="section-label">Status chips</div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px">
+              <div class="chip chip-live"><span class="dot dot-pulse"></span>Live</div>
+              <div class="chip chip-warn"><span class="dot"></span>Warning</div>
+              <div class="chip chip-offline">Offline</div>
+              <div class="chip chip-blue">Info</div>
+              <div class="chip"
+                style="background:rgba(139,32,32,0.2);color:#f87171;border:0.5px solid rgba(224,64,64,0.3)">Fault</div>
+            </div>
+
+            <div class="section-label" style="margin-top:10px">Buttons</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <div class="btn btn-primary"><i class="ti ti-player-play" style="font-size:11px"
+                  aria-hidden="true"></i>Launch</div>
+              <div class="btn"><i class="ti ti-settings" style="font-size:11px" aria-hidden="true"></i>Settings</div>
+              <div class="btn btn-danger"><i class="ti ti-alert-triangle" style="font-size:11px"
+                  aria-hidden="true"></i>Stop</div>
+            </div>
+
+            <div class="section-label" style="margin-top:10px">Type scale</div>
+            <div class="card" style="display:flex;flex-direction:column;gap:6px">
+              <div style="font-size:18px;font-weight:500;color:var(--d-text)">Heading 18 / 500</div>
+              <div style="font-size:14px;font-weight:500;color:var(--d-text)">Sub-heading 14 / 500</div>
+              <div style="font-size:12px;color:var(--d-text)">Body 12 / 400</div>
+              <div
+                style="font-size:10px;color:var(--d-text-muted);font-weight:500;letter-spacing:.08em;text-transform:uppercase">
+                Label 10 / 500 / tracked</div>
+              <div style="font-size:10px;color:var(--d-text-dim)">Muted / dim 10 / 400</div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>

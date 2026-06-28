@@ -1,0 +1,45 @@
+{
+  "common": {
+    "appName": "RoboDive",
+    "login": "Inicia sessió",
+    "logout": "Tanca sessió",
+    "language": "Idioma"
+  },
+  "nav": {
+    "home": "Inici",
+    "admin": "Administració"
+  },
+  "landing": {
+    "title": "Benvingut a RoboDive",
+    "subtitle": "Plataforma de pilotatge de ROV subaquàtic"
+  },
+  "auth": {
+    "loginTitle": "Inicia sessió a RoboDive",
+    "loginHint": "Utilitza les teves credencials per accedir."
+  },
+  "home": {
+    "title": "Inici",
+    "greeting": "Benvingut/da,",
+    "yourRov": "El teu ROV",
+    "noRovAssigned": "No tens cap ROV assignat.",
+    "noRovHint": "Ves a la selecció de ROVs per reclamar-ne un.",
+    "launchPilot": "Inicia la pilotació",
+    "rovFleet": "Flota de ROVs",
+    "selectRov": "Selecciona un ROV",
+    "statusOnline": "En línia",
+    "statusOffline": "Fora de línia",
+    "statusInUse": "En ús",
+    "goToSelection": "Anar a la selecció de ROVs"
+  },
+  "admin": {
+    "title": "Panell del professor",
+    "manageUsers": "Gestiona usuaris i ROVs aquí."
+  },
+  "pilot": {
+    "piloting": "Pilotant",
+    "releaseRov": "Allibera el ROV",
+    "primaryCamera": "Càmera principal (WebRTC)",
+    "secondaryCamera": "Càmera secundària / Telemetria",
+    "joystick": "Àrea del joystick"
+  }
+}
