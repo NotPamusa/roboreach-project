@@ -1,3 +1,5 @@
+// PAGE REQUIRES REDESIGN TO NEW FLOW/STRUCTURE
+
 import { notFound } from "next/navigation";
 import { getDictionary, hasLocale } from "../../dictionaries";
 import { LoginForm } from "./login-form";
@@ -43,7 +45,7 @@ export default async function LoginPage({
   return (
     <div className="flex flex-col flex-1 items-center justify-center relative min-h-screen bg-d-bg overflow-hidden">
       <BubblesLayer />
-      
+
       <div className="absolute top-4 right-6 z-20">
         <LanguageSwitcher currentLang={lang} />
       </div>

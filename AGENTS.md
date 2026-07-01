@@ -17,9 +17,11 @@ See @documentation/design/design_example.html for example on coloring and sectio
 # Database
 
 Supabase, used for data storage and authentication.
-Students (users) don't create their own accounts, the account credentials are given to them by a teacher. These accounts are generated with the username being "u" + 7 digits (uXXXXXXX). Students start at u1XXXXXX and count up. Teachers at u2XXXXXX and the same.
+Students (users) can create their own full accounts (with a username and password), or use the app as a guest via Supabase Anonymous Sign-in. Full users can join editions (workshops) using a join code provided by their teacher, and form teams to share ROVs.
 
-All supabase-related actions are done manually through the web app, I do nothing through cli or terminal. Migrations are kept in the @supabase/migrations/ folder for context. For now, all development is done on the production database.
+All supabase-related actions are done manually through the web app, I do nothing through cli or terminal. Migrations are kept in the @/Users/psm/Documents/Programes/robodive/supabase/migrations folder for context. For now, all development is done on the production database.
+
+@documentation/database provides additional explanations and context for the database tables, policies, and app flow.
 
 # Language
 
@@ -40,6 +42,6 @@ Never try to install libraries or packages or anything similar yourself, as the 
 
 All code generated must be clearly commented and explained.
 
-
+Core functionalities are explained in the /documentation/ folder, clearly organized within many independent folders and .md files rather than one huge document.
 
 <!-- END:nextjs-agent-rules -->

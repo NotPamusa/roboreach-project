@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>RoboDive Controller Test</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            text-align: center;
+            margin-top: 50px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(3, 80px);
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        button {
+            padding: 15px;
+            font-size: 14px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .log {
+            margin-top: 20px;
+            text-align: left;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            background: #eee;
+            padding: 10px;
+            height: 200px;
+            overflow-y: scroll;
+            font-family: monospace;
+        }
+
+        input[type="text"] {
+            padding: 10px;
+            font-size: 16px;
+            width: 250px;
+        }
+    </style>
+</head>
+
+<body>
+    <h2>RoboDive User Test Interface</h2>
+    <div>
+        <input type="text" id="wsUrl" value="ws://localhost:3001" placeholder="ws://ip:port">
+        <button onclick="connect()">Connect</button>
+        <button onclick="disconnect()">Disconnect</button>
+    </div>
+    <br>
+
+    <div class="grid">
+        <div></div>
+        <button onmousedown="sendCommand('forward')" onmouseup="sendCommand('stop')"
+            ontouchstart="sendCommand('forward')" ontouchend="sendCommand('stop')">Forward</button>
+        <div></div>
+
+        <button onmousedown="sendCommand('left')" onmouseup="sendCommand('stop')" ontouchstart="sendCommand('left')"
+            ontouchend="sendCommand('stop')">Left</button>
+        <button onmousedown="sendCommand('stop')" ontouchstart="sendCommand('stop')"
+            style="background-color: #ffcccc;">STOP</button>
+        <button onmousedown="sendCommand('right')" onmouseup="sendCommand('stop')" ontouchstart="sendCommand('right')"
+            ontouchend="sendCommand('stop')">Right</button>
+
+        <div></div>
+        <button onmousedown="sendCommand('backward')" onmouseup="sendCommand('stop')"
+            ontouchstart="sendCommand('backward')" ontouchend="sendCommand('stop')">Backward</button>
+        <div></div>
+    </div>
+    <br>
+    <div>
+        <button onmousedown="sendCommand('up')" onmouseup="sendCommand('stop')" ontouchstart="sendCommand('up')"
+            ontouchend="sendCommand('stop')">Up</button>
+        <button onmousedown="sendCommand('down')" onmouseup="sendCommand('stop')" ontouchstart="sendCommand('down')"
+            ontouchend="sendCommand('stop')">Down</button>
+    </div>
+
+    <div class="log" id="log"></div>
+
+    <script>
+        let socket = null;
+
+        function log(msg) {
+            const el = document.getElementById('log');
+            el.innerHTML += `<div>${new Date().toLocaleTimeString()} - ${msg}</div>`;
+            el.scrollTop = el.scrollHeight;
+        }
+
+        function connect() {
+            if (socket) return;
+            const url = document.getElementById('wsUrl').value;
+            log('Connecting to ' + url + '...');
+            socket = new WebSocket(url);
+
+            socket.onopen = () => {
+                log('Connected to Relay Server!');
+                // Register as user to control ROV_TEST
+                const regMsg = { type: 'register', role: 'user', rovId: 'ROV_TEST' };
+                socket.send(JSON.stringify(regMsg));
+                log('Sent registration: ' + JSON.stringify(regMsg));
+            };
+
+            socket.onerror = (e) => log('Error: WebSocket error');
+            socket.onclose = () => { log('Disconnected from server'); socket = null; };
+            socket.onmessage = (e) => log('Message from server: ' + e.data);
+        }
+
+        function disconnect() {
+            if (socket) socket.close();
+        }
+
+        function sendCommand(instruction) {
+            if (!socket || socket.readyState !== WebSocket.OPEN) {
+                console.log('Not connected');
+                return;
+            }
+            const cmd = { type: 'command', instruction: instruction };
+            socket.send(JSON.stringify(cmd));
+            log('Sent command: ' + instruction);
+        }
+    </script>
+</body>
+
+</html>

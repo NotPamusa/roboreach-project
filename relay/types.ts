@@ -6,8 +6,8 @@ export interface RegisterMessage {
   rovId: string;
 }
 
-export interface PingMessage {
-  type: 'ping';
+export interface HeartbeatMessage {
+  type: 'heartbeat';
 }
 
 export type Instruction =
@@ -24,5 +24,5 @@ export interface CommandMessage {
   instruction: Instruction;
 }
 
-export type WSMessage = RegisterMessage | PingMessage | CommandMessage;
+export type WSMessage = RegisterMessage | HeartbeatMessage | CommandMessage;
 

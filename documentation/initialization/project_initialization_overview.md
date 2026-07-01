@@ -38,14 +38,17 @@ We generated the necessary config files to orchestrate the services locally and 
 - **`mediamtx.yml`**: MediaMTX configuration mapping the RTSP camera streams to WebRTC endpoints.
 
 ## 6. Supabase Setup & Schema
-We initialized the local database and generated the primary database schema.
 
-```bash
-npx supabase init
-```
+Explained in more detail in:
+- [Overview and Flow](../database/01_overview_and_flow.md)
+- [Tables and Schema](../database/02_tables_and_schema.md)
+- [Security and RLS](../database/03_security_and_rls.md)
 
-A migration script (`00000000000000_initial_schema.sql`) was added to create:
-- A custom `user_role` ENUM (`student`, `teacher`).
-- A `profiles` table tied to Supabase Auth via triggers.
-- A `rovs` table tracking lock state (`locked_by`), connectivity (`online`), and heartbeats (`last_ping`).
-- Row Level Security (RLS) policies for secure data access.
+A migration script (`000_initial_schema.sql`) was added to create:
+- A custom `role_type` ENUM (`admin`, `teacher`, `student`).
+- The core tables: `profiles`, `editions`, `edition_members`, `teams`, `team_members`, and `rovs`.
+- A `rovs` table tracking lock state (`locked`, `locked_at`), connectivity (`online`), and heartbeats (`last_alive`).
+- Triggers for user creation and updated timestamps.
+- Row Level Security (RLS) policies for secure data access, including support for anonymous guest sign-ins.
+
+The SQL was run on the supabase web app, and the schema was created.

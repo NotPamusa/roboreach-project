@@ -19,8 +19,8 @@ wss.on('connection', (ws: WebSocket) => {
           registry.addClient(ws, msg.role, msg.rovId);
           console.log(`Registered ${msg.role} for ROV ${msg.rovId}`);
           break;
-        case 'ping':
-          registry.updatePing(ws);
+        case 'heartbeat':
+          registry.updateHeartbeat(ws);
           break;
         case 'command':
           const clientInfo = registry.getClientByWs(ws);

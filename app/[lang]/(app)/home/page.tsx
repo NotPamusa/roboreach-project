@@ -1,21 +1,6 @@
 /**
- * app/[lang]/(app)/home/page.tsx
- *
- * Post-login home page — the mission lobby.
- *
- * Structure:
- *   ┌───────────────────────────────────────────┐
- *   │  Greeting + user status card              │
- *   │    • If ROV assigned: ROV name + Launch   │
- *   │    • If no ROV: empty state + CTA         │
- *   ├───────────────────────────────────────────┤
- *   │  ROV Fleet grid                           │
- *   │    • One card per ROV from DB             │
- *   │    • Status chip: Online / Offline / In use│
- *   │    • "Select ROV" → /[lang]/rovs          │
- *   └───────────────────────────────────────────┘
- *
- * This is a Server Component.
+ * DEPRECATED, HAS TO BE REDESIGNED
+ * 
  */
 
 import { notFound, redirect } from "next/navigation";

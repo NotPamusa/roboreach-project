@@ -6,8 +6,11 @@
 
 
 
+## Run project
 
+Start up locally: npx pm2 start ecosystem.config.js
 
+pm2 executes and manages the different processes that need to run on each port (websockets relay, mediamtx.exe, next-app)
 
 
 ## MediaMTX

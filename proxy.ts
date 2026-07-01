@@ -33,21 +33,37 @@ export async function proxy(request: NextRequest) {
   const path = pathnameWithoutLocale === '/' ? '/' : pathnameWithoutLocale;
   
   const isPublicRoute = path === '/' || path.startsWith('/login');
+  const isGuestRoute = path.startsWith('/my-rovs') || path.startsWith('/pilot');
+  const isAnonymous = user ? (user.is_anonymous === true || user.app_metadata?.provider === "anonymous") : false;
   
-  if (!user && !isPublicRoute) {
-    const localeMatch = pathname.match(/^\/([a-z]{2})(\/|$)/);
-    const localePrefix = localeMatch ? `/${localeMatch[1]}` : '';
-    const redirectUrl = request.nextUrl.clone();
-    redirectUrl.pathname = `${localePrefix}/login`;
-    return NextResponse.redirect(redirectUrl);
-  }
-  
-  if (user && isPublicRoute) {
-    const localeMatch = pathname.match(/^\/([a-z]{2})(\/|$)/);
-    const localePrefix = localeMatch ? `/${localeMatch[1]}` : '';
-    const redirectUrl = request.nextUrl.clone();
-    redirectUrl.pathname = `${localePrefix}/home`;
-    return NextResponse.redirect(redirectUrl);
+  if (!user) {
+    if (!isPublicRoute && !isGuestRoute) {
+      const localeMatch = pathname.match(/^\/([a-z]{2})(\/|$)/);
+      const localePrefix = localeMatch ? `/${localeMatch[1]}` : '';
+      const redirectUrl = request.nextUrl.clone();
+      redirectUrl.pathname = `${localePrefix}/login`;
+      return NextResponse.redirect(redirectUrl);
+    }
+  } else {
+    if (isAnonymous) {
+      // Guest users cannot access private routes (/home, /admin)
+      if (!isPublicRoute && !isGuestRoute) {
+        const localeMatch = pathname.match(/^\/([a-z]{2})(\/|$)/);
+        const localePrefix = localeMatch ? `/${localeMatch[1]}` : '';
+        const redirectUrl = request.nextUrl.clone();
+        redirectUrl.pathname = `${localePrefix}/my-rovs`;
+        return NextResponse.redirect(redirectUrl);
+      }
+    } else {
+      // Full users trying to access landing/login or guest rovs page are redirected to /home
+      if (isPublicRoute || path.startsWith('/my-rovs')) {
+        const localeMatch = pathname.match(/^\/([a-z]{2})(\/|$)/);
+        const localePrefix = localeMatch ? `/${localeMatch[1]}` : '';
+        const redirectUrl = request.nextUrl.clone();
+        redirectUrl.pathname = `${localePrefix}/home`;
+        return NextResponse.redirect(redirectUrl);
+      }
+    }
   }
 
   // 3. Handle i18n routing

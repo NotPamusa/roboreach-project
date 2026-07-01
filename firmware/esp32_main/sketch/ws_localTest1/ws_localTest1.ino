@@ -1,4 +1,4 @@
-#include <WebSocketsServer.h> // "WebSockets" by Markus Sattler in Library Manager
+#include <WebSocketsServer.h> // "WebSockets" by Markus Sattler Library
 #include <WiFi.h>
 
 // Replace with your network credentials

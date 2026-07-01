@@ -7,11 +7,14 @@
   },
   "nav": {
     "home": "Inicio",
-    "admin": "Administración"
+    "admin": "Administración",
+    "myRovs": "Mis ROVs",
+    "signIn": "Iniciar sesión"
   },
   "landing": {
     "title": "Bienvenido a RoboDive",
-    "subtitle": "Plataforma de pilotaje de ROV submarino"
+    "subtitle": "Plataforma de pilotaje de ROV submarino",
+    "guestCta": "Continuar como invitado"
   },
   "auth": {
     "loginTitle": "Inicia sesión en RoboDive",
@@ -35,11 +38,48 @@
     "title": "Panel del profesor",
     "manageUsers": "Gestiona usuarios y ROVs aquí."
   },
+  "footer": {
+    "branding": "Proyecto de investigación RoboDive • Universidad de Girona",
+    "copyright": "© 2026 RoboDive. Todos los derechos reservados."
+  },
+  "myRovs": {
+    "title": "Mis ROVs",
+    "noRov": "Aún no tienes ninguna instancia de ROV",
+    "createRov": "Crear instancia de ROV",
+    "pilot": "PILOTAR ROV",
+    "settings": "Configuración"
+  },
+  "rovSettings": {
+    "title": "Configuración del ROV",
+    "rovName": "Nombre del ROV",
+    "save": "Guardar",
+    "saving": "Guardando...",
+    "token": "Token del dispositivo",
+    "tokenShow": "Mostrar",
+    "tokenHide": "Ocultar",
+    "rotate": "Rotar token",
+    "rotating": "Rotando...",
+    "infoTitle": "Información del dispositivo",
+    "status": "Estado",
+    "lockStatus": "Estado de bloqueo",
+    "lastAlive": "Última señal de vida",
+    "lockedAt": "Bloqueado el",
+    "created": "Creado el",
+    "never": "Nunca",
+    "deleteTitle": "Zona de peligro",
+    "deleteWarning": "Esta acción es irreversible. Se eliminará permanentemente esta instancia de ROV.",
+    "deleteBtn": "Eliminar ROV",
+    "deleting": "Eliminando...",
+    "back": "Volver"
+  },
   "pilot": {
     "piloting": "Pilotando",
     "releaseRov": "Liberar ROV",
     "primaryCamera": "Cámara principal (WebRTC)",
     "secondaryCamera": "Cámara secundaria / Telemetría",
-    "joystick": "Área del joystick"
+    "joystick": "Área del joystick",
+    "title": "Pilotaje de ROV",
+    "placeholder": "Vista del piloto en construcción",
+    "back": "Volver a Mis ROVs"
   }
 }

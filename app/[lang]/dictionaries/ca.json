@@ -7,11 +7,14 @@
   },
   "nav": {
     "home": "Inici",
-    "admin": "Administració"
+    "admin": "Administració",
+    "myRovs": "Els meus ROVs",
+    "signIn": "Inicia sessió"
   },
   "landing": {
     "title": "Benvingut a RoboDive",
-    "subtitle": "Plataforma de pilotatge de ROV subaquàtic"
+    "subtitle": "Plataforma de pilotatge de ROV subaquàtic",
+    "guestCta": "Continua com a convidat"
   },
   "auth": {
     "loginTitle": "Inicia sessió a RoboDive",
@@ -35,11 +38,48 @@
     "title": "Panell del professor",
     "manageUsers": "Gestiona usuaris i ROVs aquí."
   },
+  "footer": {
+    "branding": "Projecte de recerca RoboDive • Universitat de Girona",
+    "copyright": "© 2026 RoboDive. Tots els drets reservats."
+  },
+  "myRovs": {
+    "title": "Els meus ROVs",
+    "noRov": "Encara no tens cap instància de ROV",
+    "createRov": "Crear instància de ROV",
+    "pilot": "PILOTAR ROV",
+    "settings": "Configuració"
+  },
+  "rovSettings": {
+    "title": "Configuració del ROV",
+    "rovName": "Nom del ROV",
+    "save": "Desar",
+    "saving": "Desant...",
+    "token": "Token del dispositiu",
+    "tokenShow": "Mostrar",
+    "tokenHide": "Amagar",
+    "rotate": "Rotar token",
+    "rotating": "Rotant...",
+    "infoTitle": "Informació del dispositiu",
+    "status": "Estat",
+    "lockStatus": "Estat de bloqueig",
+    "lastAlive": "Últim senyal de vida",
+    "lockedAt": "Bloquejat a",
+    "created": "Creat el",
+    "never": "Mai",
+    "deleteTitle": "Zona de perill",
+    "deleteWarning": "Aquesta acció és irreversible. S'eliminarà permanentment aquesta instància de ROV.",
+    "deleteBtn": "Eliminar ROV",
+    "deleting": "Eliminant...",
+    "back": "Tornar"
+  },
   "pilot": {
     "piloting": "Pilotant",
     "releaseRov": "Allibera el ROV",
     "primaryCamera": "Càmera principal (WebRTC)",
     "secondaryCamera": "Càmera secundària / Telemetria",
-    "joystick": "Àrea del joystick"
+    "joystick": "Àrea del joystick",
+    "title": "Pilotatge de ROV",
+    "placeholder": "Vista del pilot en construcció",
+    "back": "Tornar als meus ROVs"
   }
 }

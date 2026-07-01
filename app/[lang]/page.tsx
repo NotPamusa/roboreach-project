@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getDictionary, hasLocale } from "./dictionaries";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { Logo } from "@/components/logo";
+import { GuestButton } from "@/components/guest-button";
 
 function BubblesLayer() {
   // Generate random bubbles for the background
@@ -44,13 +45,12 @@ export default async function Home({
   return (
     <div className="flex flex-col flex-1 items-center justify-center relative overflow-hidden bg-d-bg">
       <BubblesLayer />
-      
+
       <div className="absolute top-4 right-6 z-20">
         <LanguageSwitcher currentLang={lang} />
       </div>
 
       <main className="z-10 flex flex-col items-center justify-center p-8 text-center">
-        {/* Hexmark Logo */}
         <div className="mb-6 flex justify-center">
           <Logo width={80} height={80} className="" />
         </div>
@@ -62,12 +62,15 @@ export default async function Home({
           {dict.landing.subtitle}
         </p>
 
-        <Link
-          href={`/${lang}/login`}
-          className="inline-flex items-center justify-center gap-2 px-8 py-3 rounded-lg bg-d-blue border border-d-blue-bright text-[#e0f0ff] font-medium text-lg hover:bg-[#182a42] transition-colors hover:text-d-text"
-        >
-          {dict.common.login}
-        </Link>
+        <div className="flex flex-col gap-3 w-full max-w-xs mt-2">
+          <Link
+            href={`/${lang}/login`}
+            className="inline-flex items-center justify-center gap-2 px-8 py-3 rounded-lg bg-d-blue border border-d-blue-bright text-[#e0f0ff] font-medium text-lg hover:bg-[#182a42] transition-colors hover:text-d-text"
+          >
+            {dict.common.login}
+          </Link>
+          <GuestButton lang={lang} label={dict.landing.guestCta} />
+        </div>
       </main>
     </div>
   );

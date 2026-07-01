@@ -129,17 +129,17 @@ export default async function Navbar({ lang, dict }: NavbarProps) {
              * Avatar circle — shows derived initials from the numeric
              * portion of the username (e.g. "u1234567" → "12").
              */}
-            <div
-              className="w-[28px] h-[28px] rounded-full flex items-center justify-center text-[11px] font-medium shrink-0 select-none"
-              style={{
-                background: "var(--d-blue)",
-                color: "#e0f0ff",
-              }}
-              aria-label={`Usuari: ${username}`}
-              title={username}
-            >
-              {initials}
-            </div>
+            <Link href="#" className="hover:opacity-80 transition-opacity" aria-label={`Usuari: ${username}`} title={username}>
+              <div
+                className="w-[28px] h-[28px] rounded-full flex items-center justify-center text-[11px] font-medium shrink-0 select-none"
+                style={{
+                  background: "var(--d-blue)",
+                  color: "#e0f0ff",
+                }}
+              >
+                {initials}
+              </div>
+            </Link>
           </div>
         )}
       </div>

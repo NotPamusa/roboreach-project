@@ -8,6 +8,8 @@ A real-time web application for university students to pilot hand-built submarin
 
 Students log in with credentials issued by a teacher, select an available ROV from a lobby, and pilot it live using the web browser's HUD buttons, keyboard, or joystick/game controller. Pool cameras and an onboard ROV camera stream directly to the browser. A teacher admin page handles user management and ROV oversight without requiring developer access.
 
+Non-logged users can't access any groups or teams, or existing rovs, BUT they can access a page to create one rov instance (randomly generated name + normally generated token) related to an anonymous user session cookie in their localStorage, and pilot it just like normal users can.
+
 ---
 
 ## Hardware

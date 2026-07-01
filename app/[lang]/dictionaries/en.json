@@ -7,11 +7,14 @@
   },
   "nav": {
     "home": "Home",
-    "admin": "Admin"
+    "admin": "Admin",
+    "myRovs": "My ROVs",
+    "signIn": "Sign in"
   },
   "landing": {
     "title": "Welcome to RoboDive",
-    "subtitle": "Underwater ROV piloting platform"
+    "subtitle": "Underwater ROV piloting platform",
+    "guestCta": "Continue as guest"
   },
   "auth": {
     "loginTitle": "Log in to RoboDive",
@@ -35,11 +38,48 @@
     "title": "Teacher Dashboard",
     "manageUsers": "Manage users and ROVs here."
   },
+  "footer": {
+    "branding": "RoboDive Research Project • University of Girona",
+    "copyright": "© 2026 RoboDive. All rights reserved."
+  },
+  "myRovs": {
+    "title": "My ROVs",
+    "noRov": "You don't own any ROV instance yet",
+    "createRov": "Create ROV instance",
+    "pilot": "PILOT ROV",
+    "settings": "Settings"
+  },
+  "rovSettings": {
+    "title": "ROV Settings",
+    "rovName": "ROV Name",
+    "save": "Save",
+    "saving": "Saving...",
+    "token": "Device Token",
+    "tokenShow": "Show",
+    "tokenHide": "Hide",
+    "rotate": "Rotate token",
+    "rotating": "Rotating...",
+    "infoTitle": "Device Information",
+    "status": "Status",
+    "lockStatus": "Lock Status",
+    "lastAlive": "Last Alive",
+    "lockedAt": "Locked At",
+    "created": "Created At",
+    "never": "Never",
+    "deleteTitle": "Danger Zone",
+    "deleteWarning": "This action is irreversible. This ROV instance will be permanently deleted.",
+    "deleteBtn": "Delete ROV",
+    "deleting": "Deleting...",
+    "back": "Back"
+  },
   "pilot": {
     "piloting": "Piloting",
     "releaseRov": "Release ROV",
     "primaryCamera": "Primary Camera Stream (WebRTC)",
     "secondaryCamera": "Secondary Camera / Telemetry",
-    "joystick": "Joystick area"
+    "joystick": "Joystick area",
+    "title": "ROV Piloting",
+    "placeholder": "Pilot view under construction",
+    "back": "Back to My ROVs"
   }
 }

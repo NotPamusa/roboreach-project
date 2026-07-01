@@ -4,14 +4,14 @@ export interface Client {
   ws: WebSocket;
   role: 'user' | 'rov';
   rovId: string;
-  lastPing: number;
+  lastHeartbeat: number;
 }
 
 export class ROVRegistry {
   private clients: Set<Client> = new Set();
 
   addClient(ws: WebSocket, role: 'user' | 'rov', rovId: string) {
-    const client: Client = { ws, role, rovId, lastPing: Date.now() };
+    const client: Client = { ws, role, rovId, lastHeartbeat: Date.now() };
     this.clients.add(client);
     
     ws.on('close', () => {
@@ -20,10 +20,10 @@ export class ROVRegistry {
     });
   }
 
-  updatePing(ws: WebSocket) {
+  updateHeartbeat(ws: WebSocket) {
     const client = Array.from(this.clients).find(c => c.ws === ws);
     if (client) {
-      client.lastPing = Date.now();
+      client.lastHeartbeat = Date.now();
     }
   }
 
