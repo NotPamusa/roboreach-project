@@ -1,6 +1,6 @@
 {
   "common": {
-    "appName": "RoboDive",
+    "appName": "RoboReach",
     "login": "Iniciar sesión",
     "logout": "Cerrar sesión",
     "language": "Idioma"
@@ -12,12 +12,12 @@
     "signIn": "Iniciar sesión"
   },
   "landing": {
-    "title": "Bienvenido a RoboDive",
+    "title": "Bienvenido a RoboReach",
     "subtitle": "Plataforma de pilotaje de ROV submarino",
     "guestCta": "Continuar como invitado"
   },
   "auth": {
-    "loginTitle": "Inicia sesión en RoboDive",
+    "loginTitle": "Inicia sesión en RoboReach",
     "loginHint": "Usa tus credenciales para acceder."
   },
   "home": {
@@ -39,8 +39,8 @@
     "manageUsers": "Gestiona usuarios y ROVs aquí."
   },
   "footer": {
-    "branding": "Proyecto de investigación RoboDive • Universidad de Girona",
-    "copyright": "© 2026 RoboDive. Todos los derechos reservados."
+    "branding": "Proyecto de investigación RoboReach • Universidad de Girona",
+    "copyright": "© 2026 RoboReach. Todos los derechos reservados."
   },
   "myRovs": {
     "title": "Mis ROVs",

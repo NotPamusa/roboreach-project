@@ -1,9 +1,9 @@
 -- =============================================================================
--- RoboDive — Initial Database Schema
+-- RoboReach — Initial Database Schema
 -- Migration: 000_initial_schema.sql
 --
 -- This file creates every table, type, index, trigger, and RLS policy that
--- makes up the first version of the RoboDive database.
+-- makes up the first version of the RoboReach database.
 --
 -- Execution order matters — dependencies (types, parent tables) come first.
 -- =============================================================================
@@ -85,7 +85,7 @@ COMMENT ON COLUMN public.profiles.username IS
 -- -----------------------------------------------------------------------------
 -- 2.2  editions
 --
--- An "edition" is one run of the RoboDive programme (e.g. "Taller PRESUB 2025 UdG").
+-- An "edition" is one run of the RoboReach programme (e.g. "Taller PRESUB 2025 UdG").
 -- Teachers create editions; students join them with a join code.
 --
 -- The join_code column stores only the HASHED value (bcrypt via pgcrypto).
@@ -138,7 +138,7 @@ CREATE TABLE public.editions (
 );
 
 COMMENT ON TABLE  public.editions IS
-    'One edition = one physical run of the RoboDive programme. Created by teachers.';
+    'One edition = one physical run of the RoboReach programme. Created by teachers.';
 COMMENT ON COLUMN public.editions.join_code IS
     'bcrypt hash of the plaintext join code shared out-of-band with students.';
 COMMENT ON COLUMN public.editions.join_code_expires_at IS

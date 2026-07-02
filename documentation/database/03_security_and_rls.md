@@ -1,6 +1,6 @@
 # Security, RLS, and Permissions
 
-Security in RoboDive relies on PostgreSQL's Row-Level Security (RLS) combined with explicitly granted column privileges. The API is strictly locked down by default.
+Security in RoboReach relies on PostgreSQL's Row-Level Security (RLS) combined with explicitly granted column privileges. The API is strictly locked down by default.
 
 ## 1. Explicit Grants (Least Privilege)
 The project `config.toml` has `auto_expose_new_tables = false`. This means even if RLS policies allow access to a row, PostgREST will deny access unless `GRANT` statements explicitly allow it.

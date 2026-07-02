@@ -1,6 +1,6 @@
 # Tables and Schema Detailed Breakdown
 
-This document details the core tables that make up the initial RoboDive schema, their purpose, and key constraints.
+This document details the core tables that make up the initial RoboReach schema, their purpose, and key constraints.
 
 ## 1. `profiles`
 **Purpose**: Maps 1:1 with Supabase's `auth.users` table to store application-specific user data.
@@ -13,7 +13,7 @@ This document details the core tables that make up the initial RoboDive schema, 
     *   `handle_new_user()` fires automatically on `auth.users` INSERT to populate this table. If it's an anonymous user, it auto-generates a fallback username (e.g., `guest_a1b2c3d4`).
 
 ## 2. `editions`
-**Purpose**: Represents a single run of the RoboDive workshop.
+**Purpose**: Represents a single run of the RoboReach workshop.
 *   **Key Columns**:
     *   `name`, `year`, `location`: Metadata.
     *   `join_code` (TEXT): Stores the **bcrypt hash** of the join code. Plaintext is never stored.

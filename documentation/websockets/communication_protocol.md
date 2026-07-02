@@ -1,6 +1,6 @@
 # Communication Protocol (ESP32 ↔ Browser)
 
-This document outlines the WebSocket JSON communication protocol used between the browser, the relay server, and the ESP32 for the RoboDive project.
+This document outlines the WebSocket JSON communication protocol used between the browser, the relay server, and the ESP32 for the RoboReach project.
 
 PROTOCOL AND CONVENTIONS ARE STILL WORK IN PROGRESS, PLACEHOLDER.
 

@@ -1,10 +1,10 @@
 # Database Overview and Flow
 
-This document provides a high-level overview of the RoboDive database architecture, user roles, and the general flow of how users interact with the system.
+This document provides a high-level overview of the RoboReach database architecture, user roles, and the general flow of how users interact with the system.
 
 ## 1. Architecture Summary
 
-RoboDive uses **Supabase** (PostgreSQL) as its database and authentication provider. 
+RoboReach uses **Supabase** (PostgreSQL) as its database and authentication provider. 
 The core philosophy of the schema is **secure isolation**: users should only see what they need to see, and sensitive operations (like joining an edition or creating an API token for a ROV) are handled by secure, server-side functions rather than direct client inserts.
 
 ## 2. User Roles
@@ -12,7 +12,7 @@ The core philosophy of the schema is **secure isolation**: users should only see
 The platform recognizes three main authenticated database roles (defined in the `role_type` ENUM):
 
 *   **`admin`**: Full platform access. Can create teacher accounts and perform hard deletions.
-*   **`teacher`**: Manages "Editions" (instances of the RoboDive program). Can create editions, close them, rotate join codes, and manage members.
+*   **`teacher`**: Manages "Editions" (instances of the RoboReach program). Can create editions, close them, rotate join codes, and manage members.
 *   **`student`**: The default role for self-registered users. Students join editions, form teams, and register ROVs.
 
 ### Anonymous/Guest Users
@@ -21,10 +21,10 @@ Guests can create a personal ROV and pilot it, but they are **blocked** from vie
 
 ## 3. The General Flow
 
-The lifecycle of the RoboDive database models real-world physical workshops.
+The lifecycle of the RoboReach database models real-world physical workshops.
 
 ### Step 1: Edition Creation
-A `teacher` (or, like all examples with teachers, an `admin` can do it too) creates a new `edition` (e.g., "RoboDive Summer 2025 UdG"). The system generates a database row for the edition. The teacher generates a join code (which is hashed via bcrypt and stored in the database).
+A `teacher` (or, like all examples with teachers, an `admin` can do it too) creates a new `edition` (e.g., "RoboReach Summer 2025 UdG"). The system generates a database row for the edition. The teacher generates a join code (which is hashed via bcrypt and stored in the database).
 
 ### Step 2: Sharing the Code
 The teacher shares the plaintext join code with the students, likely in-person.

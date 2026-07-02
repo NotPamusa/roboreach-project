@@ -1,6 +1,6 @@
 {
   "common": {
-    "appName": "RoboDive",
+    "appName": "RoboReach",
     "login": "Log in",
     "logout": "Log out",
     "language": "Language"
@@ -12,12 +12,12 @@
     "signIn": "Sign in"
   },
   "landing": {
-    "title": "Welcome to RoboDive",
+    "title": "Welcome to RoboReach",
     "subtitle": "Underwater ROV piloting platform",
     "guestCta": "Continue as guest"
   },
   "auth": {
-    "loginTitle": "Log in to RoboDive",
+    "loginTitle": "Log in to RoboReach",
     "loginHint": "Use your credentials to access."
   },
   "home": {
@@ -39,8 +39,8 @@
     "manageUsers": "Manage users and ROVs here."
   },
   "footer": {
-    "branding": "RoboDive Research Project • University of Girona",
-    "copyright": "© 2026 RoboDive. All rights reserved."
+    "branding": "RoboReach Research Project • University of Girona",
+    "copyright": "© 2026 RoboReach. All rights reserved."
   },
   "myRovs": {
     "title": "My ROVs",

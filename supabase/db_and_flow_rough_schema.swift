@@ -125,7 +125,7 @@ Landing page options:
   - Use as Guest
 
 --- Sign Up (new student) ---
-Student fills in: username, password, confirm password, name, surname. No email field. Email is created as username@robodive.internal. Username must have restrictions (no spaces, not sure what else) because of this.
+Student fills in: username, password, confirm password, name, surname. No email field. Email is created as username@roboreach.internal. Username must have restrictions (no spaces, not sure what else) because of this.
 Account is created with role='student'.
 Redirected to their profile / home page.
 To join an edition, they go to "Join Edition" and enter the join code.
@@ -135,7 +135,7 @@ To join an edition, they go to "Join Edition" and enter the join code.
   - ? Unsure if students should be able to leave, or only if teacher kicks.
 
 --- Log In ---
-username + password. Supabase validates auth with email + password, so @robodive.internal is appended to username, invisibly, without user input or even knowing.
+username + password. Supabase validates auth with email + password, so @roboreach.internal is appended to username, invisibly, without user input or even knowing.
 
 --- Home Page (student) ---
 TODO. Maybe Home page is just the Edition selection/browsing page / see what editions the user is on or join if they're in none.

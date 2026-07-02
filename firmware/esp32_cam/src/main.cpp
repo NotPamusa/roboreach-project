@@ -2,7 +2,7 @@
 
 void setup() {
   Serial.begin(115200);
-  Serial.println("RoboDive Camera Module Initializing...");
+  Serial.println("RoboReach Camera Module Initializing...");
   
   // TODO: Initialize Camera Hardware
   // TODO: Initialize WiFi

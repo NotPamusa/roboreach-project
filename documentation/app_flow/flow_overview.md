@@ -1,7 +1,7 @@
 # The General Flow
 
 ## Edition Creation
-A `teacher` (or, like all examples with teachers, an `admin` can do it too) creates a new `edition` (e.g., "RoboDive Summer 2025 UdG"). The system generates a database row for the edition. The teacher generates a join code (which is hashed via bcrypt and stored in the database).
+A `teacher` (or, like all examples with teachers, an `admin` can do it too) creates a new `edition` (e.g., "RoboReach Summer 2025 UdG"). The system generates a database row for the edition. The teacher generates a join code (which is hashed via bcrypt and stored in the database).
 
 ## Sharing the Code
 The teacher shares the plaintext join code with the students, likely in-person.

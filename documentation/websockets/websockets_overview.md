@@ -1,7 +1,7 @@
-# RoboDive WebSockets: General Overview
+# RoboReach WebSockets: General Overview
 
 ## The Goal
-The primary objective of the WebSocket implementation in RoboDive is to achieve **low-latency, real-time, bi-directional communication** between a Pilot (web browser) and a Submarine (ESP32). WebSockets are preferred over standard HTTP requests because they keep the connection open, eliminating the overhead of establishing a new connection for every single joystick movement.
+The primary objective of the WebSocket implementation in RoboReach is to achieve **low-latency, real-time, bi-directional communication** between a Pilot (web browser) and a Submarine (ESP32). WebSockets are preferred over standard HTTP requests because they keep the connection open, eliminating the overhead of establishing a new connection for every single joystick movement.
 
 ## The Architecture: The Relay Pattern
 We utilize a **Central Relay Server** architecture rather than a direct connection.

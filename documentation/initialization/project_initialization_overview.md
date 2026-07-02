@@ -1,6 +1,6 @@
-# RoboDive Project Initialization
+# RoboReach Project Initialization
 
-This document details the steps and commands used to bootstrap the RoboDive codebase from scratch, based on the architectural overview.
+This document details the steps and commands used to bootstrap the RoboReach codebase from scratch, based on the architectural overview.
 
 ## 1. Next.js Foundation
 We initialized the core framework using Next.js with the App Router, TypeScript, and Tailwind CSS.

@@ -10,7 +10,7 @@ export function Logo({ width = 22, height = 22, className = "shrink-0" }: LogoPr
   return (
     <Image
       src="/icons/siteIconHD.png"
-      alt="RoboDive Logo"
+      alt="RoboReach Logo"
       width={width}
       height={height}
       className={className}

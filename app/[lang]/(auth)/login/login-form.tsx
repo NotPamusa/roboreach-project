@@ -30,7 +30,7 @@ export function LoginForm({
 
     try {
       const { error } = await supabase.auth.signInWithPassword({
-        email: `${username.trim()}@robodive.internal`,
+        email: `${username.trim()}@roboreach.internal`,
         password,
       });
 

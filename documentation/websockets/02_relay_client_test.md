@@ -4,7 +4,7 @@
 In this test (`ws_test2`), the architecture is completely flipped. The ESP32 is no longer a server; it acts as a **Client**. Both the ESP32 and the Web Browser connect to a central **Node.js Relay Server** (`relay/index.ts`) running on a computer.
 
 ## Why did we do this?
-For RoboDive, the ROV (ESP32) and the Pilot (Web Browser) will not be on the same Wi-Fi network in production. The ROV connects to the building's router (CIRS_n), while the pilot is using mobile data or at a completely different location. A direct connection is impossible because both devices are hidden behind NATs/firewalls. 
+For RoboReach, the ROV (ESP32) and the Pilot (Web Browser) will not be on the same Wi-Fi network in production. The ROV connects to the building's router (CIRS_n), while the pilot is using mobile data or at a completely different location. A direct connection is impossible because both devices are hidden behind NATs/firewalls.
 By introducing a central Relay Server, both devices connect outwards to a known location, and the server routes messages between them.
 
 Additionally, this test introduced **JSON payloads**. Instead of raw strings, we needed a structured way to say "who" is connecting and "what" command they want to execute.

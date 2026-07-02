@@ -112,7 +112,7 @@ void connectWebSocket() {
 void setup() {
   Serial.begin(115200);
   delay(1000); // Give serial monitor time to connect
-  Serial.println("\nRoboDive Main Controller Initializing...");
+  Serial.println("\nRoboReach Main Controller Initializing...");
 
   connectWiFi();
   connectWebSocket();

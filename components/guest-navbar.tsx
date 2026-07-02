@@ -32,11 +32,11 @@ export default function GuestNavbar({ lang, dict }: GuestNavbarProps) {
         href={`/${lang}/my-rovs`}
         className="flex items-center gap-2 pr-5 shrink-0 group"
         style={{ borderRight: "0.5px solid var(--d-border)" }}
-        aria-label="RoboDive — tornar a l'inici"
+        aria-label="RoboReach — tornar a l'inici"
       >
         <Logo />
         <span className="text-[13px] font-medium text-d-text group-hover:text-white transition-colors">
-          RoboDive
+          RoboReach
         </span>
       </Link>
 
