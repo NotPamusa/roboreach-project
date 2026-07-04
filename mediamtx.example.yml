@@ -1,0 +1,11 @@
+paths:
+  cirs_cam1:
+    source: rtsp://user:<password>@84.88.154.152:12954/Streaming/Channels/102
+  cirs_cam2:
+    source: rtsp://user:<password>@84.88.154.152:12954/Streaming/Channels/202
+  cirs_cam3:
+    source: rtsp://user:<password>@84.88.154.152:12954/Streaming/Channels/302
+  cirs_cam4:
+    source: rtsp://user:<password>@84.88.154.152:12954/Streaming/Channels/402
+
+webrtcAdditionalHosts: [localhost] # for local testing
