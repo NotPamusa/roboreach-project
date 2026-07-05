@@ -8,6 +8,7 @@
   "nav": {
     "home": "Inici",
     "admin": "Administració",
+    "editions": "Edicions",
     "myRovs": "Els meus ROVs",
     "signIn": "Inicia sessió"
   },
@@ -40,17 +41,37 @@
   },
   "home": {
     "title": "Inici",
-    "greeting": "Benvingut/da,",
-    "yourRov": "El teu ROV",
-    "noRovAssigned": "No tens cap ROV assignat.",
-    "noRovHint": "Ves a la selecció de ROVs per reclamar-ne un.",
+    "greeting": "Hola de nou",
+    "missionStatus": "Estat de la missió",
+    "stepsLabel": "Primers passos",
+    "step1Title": "Uneix-te a una edició",
+    "step1Desc": "Introdueix el codi que t'ha donat el teu professor",
+    "step2Title": "Forma equip",
+    "step2Desc": "Uneix-te a un equip de la teva edició o crea'n un",
+    "step3Title": "Submergeix-te",
+    "step3Desc": "Crea el ROV del teu equip i pilota'l",
+    "joinEditionCta": "Uneix-te a una edició",
+    "findTeamCta": "Troba el teu equip",
+    "createTeamRovCta": "Configura el ROV del teu equip",
+    "teamRovLabel": "ROV d'equip",
     "launchPilot": "Inicia la pilotació",
-    "rovFleet": "Flota de ROVs",
-    "selectRov": "Selecciona un ROV",
     "statusOnline": "En línia",
     "statusOffline": "Fora de línia",
-    "statusInUse": "En ús",
-    "goToSelection": "Anar a la selecció de ROVs"
+    "editionsCardTitle": "Les teves edicions",
+    "editionsEmpty": "Encara no formes part de cap edició",
+    "browseEditions": "Explora les edicions",
+    "teamsCardTitle": "Els teus equips",
+    "teamsEmpty": "Encara no tens equip",
+    "myRovsCardTitle": "Els meus ROVs",
+    "myRovsEmpty": "Encara no tens cap ROV personal",
+    "manageRovs": "Gestiona els meus ROVs"
+  },
+  "editions": {
+    "title": "Edicions",
+    "subtitle": "Explora els tallers i uneix-t'hi",
+    "comingSoon": "Aquí podràs veure les edicions disponibles i unir-t'hi amb el codi del teu professor. Aquesta secció està en construcció i estarà disponible aviat.",
+    "detailTeamsTitle": "Equips",
+    "detailComingSoon": "Aquí veuràs els equips d'aquesta edició, podràs unir-te a un o crear el teu, i configurar el ROV del vostre equip. Aquesta secció està en construcció i estarà disponible aviat."
   },
   "admin": {
     "title": "Panell del professor",
@@ -114,6 +135,15 @@
     "motorA": "MOTOR A",
     "motorB": "MOTOR B",
     "motorC": "MOTOR C",
-    "keyboardHint": "WASD · ESPAI/MAJÚS"
+    "keyboardHint": "WASD · ESPAI/MAJÚS",
+    "relayLink": "RELAY",
+    "subLink": "SUBMARÍ",
+    "telemetryLabel": "TELEMETRIA",
+    "consoleLabel": "CONSOLA",
+    "spectator": "ESPECTADOR",
+    "spectatorHint": "Un altre pilot té el control",
+    "errorInvalidToken": "Token invàlid. Comprova la configuració del ROV.",
+    "errorConnection": "S'ha perdut la connexió amb el servidor.",
+    "rovOffline": "ROV fora de línia"
   }
 }

@@ -1,7 +1,9 @@
 /**
- * app/[lang]/(guest)/my-rovs/page.tsx
+ * app/[lang]/(shared)/my-rovs/page.tsx
  *
- * Page that displays a guest's owned ROV or offers to create one if they don't own any.
+ * Page that displays the user's personally owned ROVs, or offers to create
+ * one if they don't own any. Serves both guests and full accounts, the
+ * (shared) layout picks the right navbar.
  */
 
 import { notFound } from "next/navigation";

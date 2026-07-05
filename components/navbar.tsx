@@ -22,7 +22,7 @@ interface NavbarProps {
   lang: string;
   /** Translated strings — passed from the parent server layout */
   dict: {
-    nav: { home: string; admin: string };
+    nav: { home: string; admin: string; editions: string; myRovs: string };
     common: { logout: string };
   };
 }
@@ -54,7 +54,7 @@ export default async function Navbar({ lang, dict }: NavbarProps) {
     const { data } = await supabase
       .from("profiles")
       .select("username, role")
-      .eq("id", user.id)
+      .eq("user_id", user.id)
       .single();
     profile = data;
   }
@@ -94,6 +94,12 @@ export default async function Navbar({ lang, dict }: NavbarProps) {
       <div className="flex items-center h-full ml-1" role="list">
         {/* Home — always visible */}
         <NavItem href={`/${lang}/home`} label={dict.nav.home} />
+
+        {/* Editions — browse and join workshops */}
+        <NavItem href={`/${lang}/editions`} label={dict.nav.editions} />
+
+        {/* My ROVs — the user's personal ROV instances */}
+        <NavItem href={`/${lang}/my-rovs`} label={dict.nav.myRovs} />
 
         {/* Admin — visible to teachers only */}
         {isTeacher && (

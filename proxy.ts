@@ -55,8 +55,10 @@ export async function proxy(request: NextRequest) {
         return NextResponse.redirect(redirectUrl);
       }
     } else {
-      // Full users trying to access landing/login or guest rovs page are redirected to /home
-      if (isPublicRoute || path.startsWith('/my-rovs')) {
+      // Full users trying to access landing/login are redirected to /home.
+      // /my-rovs is intentionally allowed: full accounts manage their
+      // personal ROVs there too (the (shared) layout adapts the navbar).
+      if (isPublicRoute) {
         const localeMatch = pathname.match(/^\/([a-z]{2})(\/|$)/);
         const localePrefix = localeMatch ? `/${localeMatch[1]}` : '';
         const redirectUrl = request.nextUrl.clone();

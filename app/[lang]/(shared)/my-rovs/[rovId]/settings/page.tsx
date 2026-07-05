@@ -1,5 +1,5 @@
 /**
- * app/[lang]/(guest)/my-rovs/[rovId]/settings/page.tsx
+ * app/[lang]/(shared)/my-rovs/[rovId]/settings/page.tsx
  *
  * Server component that fetches a single ROV and loads the settings form.
  */

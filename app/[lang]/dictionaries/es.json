@@ -8,6 +8,7 @@
   "nav": {
     "home": "Inicio",
     "admin": "Administración",
+    "editions": "Ediciones",
     "myRovs": "Mis ROVs",
     "signIn": "Iniciar sesión"
   },
@@ -40,17 +41,37 @@
   },
   "home": {
     "title": "Inicio",
-    "greeting": "Bienvenido/a,",
-    "yourRov": "Tu ROV",
-    "noRovAssigned": "No tienes ningún ROV asignado.",
-    "noRovHint": "Ve a la selección de ROVs para reclamar uno.",
+    "greeting": "Hola de nuevo",
+    "missionStatus": "Estado de la misión",
+    "stepsLabel": "Primeros pasos",
+    "step1Title": "Únete a una edición",
+    "step1Desc": "Introduce el código que te ha dado tu profesor",
+    "step2Title": "Forma equipo",
+    "step2Desc": "Únete a un equipo de tu edición o crea uno",
+    "step3Title": "Sumérgete",
+    "step3Desc": "Crea el ROV de tu equipo y pilótalo",
+    "joinEditionCta": "Únete a una edición",
+    "findTeamCta": "Encuentra tu equipo",
+    "createTeamRovCta": "Configura el ROV de tu equipo",
+    "teamRovLabel": "ROV de equipo",
     "launchPilot": "Iniciar pilotaje",
-    "rovFleet": "Flota de ROVs",
-    "selectRov": "Seleccionar ROV",
     "statusOnline": "En línea",
     "statusOffline": "Fuera de línea",
-    "statusInUse": "En uso",
-    "goToSelection": "Ir a selección de ROVs"
+    "editionsCardTitle": "Tus ediciones",
+    "editionsEmpty": "Todavía no formas parte de ninguna edición",
+    "browseEditions": "Explorar ediciones",
+    "teamsCardTitle": "Tus equipos",
+    "teamsEmpty": "Todavía no tienes equipo",
+    "myRovsCardTitle": "Mis ROVs",
+    "myRovsEmpty": "Todavía no tienes ningún ROV personal",
+    "manageRovs": "Gestionar mis ROVs"
+  },
+  "editions": {
+    "title": "Ediciones",
+    "subtitle": "Explora y únete a los talleres",
+    "comingSoon": "Aquí podrás ver las ediciones disponibles y unirte con el código de tu profesor. Esta sección está en construcción y estará disponible pronto.",
+    "detailTeamsTitle": "Equipos",
+    "detailComingSoon": "Aquí verás los equipos de esta edición, podrás unirte a uno o crear el tuyo, y configurar el ROV de vuestro equipo. Esta sección está en construcción y estará disponible pronto."
   },
   "admin": {
     "title": "Panel del profesor",
@@ -114,6 +135,15 @@
     "motorA": "MOTOR A",
     "motorB": "MOTOR B",
     "motorC": "MOTOR C",
-    "keyboardHint": "WASD · ESPACIO/MAYÚS"
+    "keyboardHint": "WASD · ESPACIO/MAYÚS",
+    "relayLink": "RELAY",
+    "subLink": "SUBMARINO",
+    "telemetryLabel": "TELEMETRÍA",
+    "consoleLabel": "CONSOLA",
+    "spectator": "ESPECTADOR",
+    "spectatorHint": "Otro piloto tiene el control",
+    "errorInvalidToken": "Token inválido. Comprueba la configuración del ROV.",
+    "errorConnection": "Se ha perdido la conexión con el servidor.",
+    "rovOffline": "ROV desconectado"
   }
 }

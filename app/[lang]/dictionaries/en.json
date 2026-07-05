@@ -8,6 +8,7 @@
   "nav": {
     "home": "Home",
     "admin": "Admin",
+    "editions": "Editions",
     "myRovs": "My ROVs",
     "signIn": "Sign in"
   },
@@ -40,17 +41,37 @@
   },
   "home": {
     "title": "Home",
-    "greeting": "Welcome,",
-    "yourRov": "Your ROV",
-    "noRovAssigned": "No ROV assigned.",
-    "noRovHint": "Go to ROV selection to claim one.",
+    "greeting": "Welcome back",
+    "missionStatus": "Mission status",
+    "stepsLabel": "Getting started",
+    "step1Title": "Join an edition",
+    "step1Desc": "Enter the join code from your teacher",
+    "step2Title": "Team up",
+    "step2Desc": "Join or create a team in your edition",
+    "step3Title": "Dive",
+    "step3Desc": "Create your team's ROV and pilot it",
+    "joinEditionCta": "Join an edition",
+    "findTeamCta": "Find your team",
+    "createTeamRovCta": "Set up your team ROV",
+    "teamRovLabel": "Team ROV",
     "launchPilot": "Launch pilot view",
-    "rovFleet": "ROV Fleet",
-    "selectRov": "Select ROV",
     "statusOnline": "Online",
     "statusOffline": "Offline",
-    "statusInUse": "In use",
-    "goToSelection": "Go to ROV selection"
+    "editionsCardTitle": "Your editions",
+    "editionsEmpty": "Not in any edition yet",
+    "browseEditions": "Browse editions",
+    "teamsCardTitle": "Your teams",
+    "teamsEmpty": "No team yet",
+    "myRovsCardTitle": "My ROVs",
+    "myRovsEmpty": "No personal ROVs yet",
+    "manageRovs": "Manage my ROVs"
+  },
+  "editions": {
+    "title": "Editions",
+    "subtitle": "Browse and join workshops",
+    "comingSoon": "This is where you will browse the available editions and join one with the code from your teacher. This section is under construction and will be available soon.",
+    "detailTeamsTitle": "Teams",
+    "detailComingSoon": "This is where you will see the teams of this edition, join one or create your own, and set up your team's ROV. This section is under construction and will be available soon."
   },
   "admin": {
     "title": "Teacher Dashboard",
@@ -114,6 +135,15 @@
     "motorA": "MOTOR A",
     "motorB": "MOTOR B",
     "motorC": "MOTOR C",
-    "keyboardHint": "WASD · SPACE/SHIFT"
+    "keyboardHint": "WASD · SPACE/SHIFT",
+    "relayLink": "RELAY",
+    "subLink": "SUB",
+    "telemetryLabel": "TELEMETRY",
+    "consoleLabel": "CONSOLE",
+    "spectator": "SPECTATOR",
+    "spectatorHint": "Another pilot has control",
+    "errorInvalidToken": "Invalid token. Check the ROV settings.",
+    "errorConnection": "Connection to the server was lost.",
+    "rovOffline": "ROV offline"
   }
 }
