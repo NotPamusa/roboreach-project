@@ -14,6 +14,7 @@ import { createClient } from "@/lib/supabase/server";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import NavItem from "./navbar-item";
 import { Logo } from "./logo";
+import { signOut } from "@/app/[lang]/(auth)/actions";
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -104,6 +105,24 @@ export default async function Navbar({ lang, dict }: NavbarProps) {
       <div className="ml-auto flex items-center gap-3">
         {/* Language switcher */}
         <LanguageSwitcher currentLang={lang} />
+
+        {/* Sign out button — shown when user is logged in */}
+        {profile && (
+          <form action={signOut.bind(null, lang)}>
+            <button
+              type="submit"
+              className="text-[11px] font-medium px-3 py-1.5 rounded transition-colors hover:opacity-80"
+              style={{
+                background: "rgba(139,32,32,0.15)",
+                color: "var(--d-red-bright)",
+                border: "0.5px solid rgba(239,68,68,0.25)",
+              }}
+              aria-label={dict.common.logout}
+            >
+              {dict.common.logout}
+            </button>
+          </form>
+        )}
 
         {/* User identity — role badge + avatar circle */}
         {profile && (
