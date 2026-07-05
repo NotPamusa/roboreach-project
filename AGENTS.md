@@ -12,7 +12,10 @@ Typography uses only two weights (400 and 500), and labels use tracked uppercase
 
 Throughout the entire page, the deep-sea page background should have low opacity air bubbles of different sizes rising randomly.
 
-See @documentation/design/design_example.html for example on coloring and section styles (it's only an example though, and designs are ultimately decided per-page)
+See @documentation/design/design_example.html for example on coloring and section styles (it's only an example though, and designs are ultimately decided per-page).
+For rules on how to build and style UI components (e.g., using custom CSS variables vs shadcn/ui), see @documentation/design/design-notes.md.
+
+
 
 # Database
 
@@ -40,8 +43,13 @@ The `<LanguageSwitcher>` component (`components/language-switcher.tsx`) is a cli
 
 Never try to install libraries or packages or anything similar yourself, as the sandbox environment will block you. Ask me to review and run the commands manually instead.
 
-All code generated must be clearly commented and explained.
+All code generated must be clearly commented and explained. 
+Comments and documentation language must be natural, clear, and not contain any em dashes.
 
 Core functionalities are explained in the /documentation/ folder, clearly organized within many independent folders and .md files rather than one huge document.
+
+Always show me a diff/summary of file changes and wait for explicit approval before running git add or git commit. Never assume "no remote" or "isolated worktree" means commits don't need review.
+Worktrees for isolated review/exploration are fine with permission; always let me read generated docs/files before committing them, regardless of remote status.
+
 
 <!-- END:nextjs-agent-rules -->

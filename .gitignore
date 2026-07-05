@@ -26,6 +26,8 @@
 # misc
 .DS_Store
 *.pem
+*.crt
+*.key
 
 # debug
 npm-debug.log*
@@ -44,9 +46,10 @@ mediamtx.yml
 *.tsbuildinfo
 next-env.d.ts
 
-# misc
+# agents
 AGENTS.md
 CLAUDE.md
+.claude
 
 # firmware secrets
 firmware/*/src/config.h
