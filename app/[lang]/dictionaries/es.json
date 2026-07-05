@@ -17,8 +17,26 @@
     "guestCta": "Continuar como invitado"
   },
   "auth": {
-    "loginTitle": "Inicia sesión en RoboReach",
-    "loginHint": "Usa tus credenciales para acceder."
+    "loginTitle": "Inicia sesión",
+    "loginHint": "Usa tus credenciales para acceder.",
+    "signupTitle": "Crear cuenta",
+    "signupHint": "Rellena tus datos para unirte a RoboReach.",
+    "username": "Nombre de usuario",
+    "usernamePlaceholder": "ej. alan_turing",
+    "usernameHint": "Solo letras, números y guiones bajos.",
+    "password": "Contraseña",
+    "name": "Nombre",
+    "namePlaceholder": "",
+    "surname": "Apellidos",
+    "surnamePlaceholder": "",
+    "loginBtn": "Iniciar sesión",
+    "signingIn": "Iniciando sesión...",
+    "createAccountBtn": "Crear cuenta",
+    "creatingAccount": "Creando cuenta...",
+    "switchToSignup": "¿Nuevo aquí? Crea una cuenta",
+    "switchToLogin": "¿Ya tienes cuenta? Inicia sesión",
+    "showPassword": "Mostrar",
+    "hidePassword": "Ocultar"
   },
   "home": {
     "title": "Inicio",
@@ -80,6 +98,22 @@
     "joystick": "Área del joystick",
     "title": "Pilotaje de ROV",
     "placeholder": "Vista del piloto en construcción",
-    "back": "Volver a Mis ROVs"
+    "back": "Volver a Mis ROVs",
+    "disconnect": "Desconectar",
+    "cameraLabel": "CÁMARA DEL RECINTO",
+    "mapLabel": "MAPA",
+    "noSignal": "SIN SEÑAL",
+    "controlsLabel": "CONTROLES",
+    "fwd": "AVANC.",
+    "back_btn": "RETR.",
+    "left": "IZQ.",
+    "right": "DER.",
+    "up": "SUB.",
+    "down": "BAJ.",
+    "stop": "PARADA",
+    "motorA": "MOTOR A",
+    "motorB": "MOTOR B",
+    "motorC": "MOTOR C",
+    "keyboardHint": "WASD · ESPACIO/MAYÚS"
   }
 }

@@ -17,8 +17,26 @@
     "guestCta": "Continua com a convidat"
   },
   "auth": {
-    "loginTitle": "Inicia sessió a RoboReach",
-    "loginHint": "Utilitza les teves credencials per accedir."
+    "loginTitle": "Inicia sessió",
+    "loginHint": "Utilitza les teves credencials per accedir.",
+    "signupTitle": "Crea un compte",
+    "signupHint": "Omple les dades per registrar-te a RoboReach.",
+    "username": "Nom d'usuari",
+    "usernamePlaceholder": "ex. alan_turing",
+    "usernameHint": "Només lletres, números i guions baixos.",
+    "password": "Contrasenya",
+    "name": "Nom",
+    "namePlaceholder": "",
+    "surname": "Cognoms",
+    "surnamePlaceholder": "",
+    "loginBtn": "Inicia sessió",
+    "signingIn": "Iniciant sessió...",
+    "createAccountBtn": "Crea un compte",
+    "creatingAccount": "Creant compte...",
+    "switchToSignup": "Nou usuari? Crea un compte",
+    "switchToLogin": "Ja tens compte? Inicia sessió",
+    "showPassword": "Mostrar",
+    "hidePassword": "Amagar"
   },
   "home": {
     "title": "Inici",
@@ -80,6 +98,22 @@
     "joystick": "Àrea del joystick",
     "title": "Pilotatge de ROV",
     "placeholder": "Vista del pilot en construcció",
-    "back": "Tornar als meus ROVs"
+    "back": "Tornar als meus ROVs",
+    "disconnect": "Desconnectar",
+    "cameraLabel": "CÀMERA DEL LLOC",
+    "mapLabel": "MAPA",
+    "noSignal": "SENSE SENYAL",
+    "controlsLabel": "CONTROLS",
+    "fwd": "END.",
+    "back_btn": "ENR.",
+    "left": "ESQ.",
+    "right": "DRET",
+    "up": "PUJ.",
+    "down": "BAI.",
+    "stop": "PARADA",
+    "motorA": "MOTOR A",
+    "motorB": "MOTOR B",
+    "motorC": "MOTOR C",
+    "keyboardHint": "WASD · ESPAI/MAJÚS"
   }
 }

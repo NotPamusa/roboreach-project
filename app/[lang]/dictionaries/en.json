@@ -17,8 +17,26 @@
     "guestCta": "Continue as guest"
   },
   "auth": {
-    "loginTitle": "Log in to RoboReach",
-    "loginHint": "Use your credentials to access."
+    "loginTitle": "Log in",
+    "loginHint": "Use your credentials to access.",
+    "signupTitle": "Create account",
+    "signupHint": "Fill in your details to join RoboReach.",
+    "username": "Username",
+    "usernamePlaceholder": "e.g. alan_turing",
+    "usernameHint": "Letters, numbers and underscores only.",
+    "password": "Password",
+    "name": "First name",
+    "namePlaceholder": "",
+    "surname": "Last name",
+    "surnamePlaceholder": "",
+    "loginBtn": "Log in",
+    "signingIn": "Signing in...",
+    "createAccountBtn": "Create account",
+    "creatingAccount": "Creating account...",
+    "switchToSignup": "New here? Create an account",
+    "switchToLogin": "Already have an account? Log in",
+    "showPassword": "Show",
+    "hidePassword": "Hide"
   },
   "home": {
     "title": "Home",
@@ -80,6 +98,22 @@
     "joystick": "Joystick area",
     "title": "ROV Piloting",
     "placeholder": "Pilot view under construction",
-    "back": "Back to My ROVs"
+    "back": "Back to My ROVs",
+    "disconnect": "Disconnect",
+    "cameraLabel": "POOL CAMERA",
+    "mapLabel": "MAP",
+    "noSignal": "NO SIGNAL",
+    "controlsLabel": "CONTROLS",
+    "fwd": "FWD",
+    "back_btn": "BACK",
+    "left": "LEFT",
+    "right": "RIGHT",
+    "up": "UP",
+    "down": "DOWN",
+    "stop": "STOP",
+    "motorA": "MOTOR A",
+    "motorB": "MOTOR B",
+    "motorC": "MOTOR C",
+    "keyboardHint": "WASD · SPACE/SHIFT"
   }
 }
