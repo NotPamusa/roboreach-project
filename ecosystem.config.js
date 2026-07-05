@@ -13,6 +13,7 @@ module.exports = {
       name: 'ws-relay',
       script: 'ts-node',
       args: 'relay/index.ts',
+      cwd: './', // so dotenv finds the .env at the project root under PM2
       env: {
         WS_RELAY_PORT: 3001,
       },

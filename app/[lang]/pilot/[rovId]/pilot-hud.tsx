@@ -2,32 +2,36 @@
  * app/[lang]/pilot/[rovId]/pilot-hud.tsx
  *
  * The main interactive HUD for the pilot page. This is a Client Component —
- * it owns all interactive state (active instruction, active camera, etc.).
+ * it owns all interactive state (active action, active camera, etc.).
  *
  * Architecture:
  *   page.tsx  (Server Component)
  *     └─ PilotHUD  (Client Component — this file)
- *           ├─ HudHeader          — ROV name, connection dot, latency, disconnect
- *           ├─ FeedArea           — live feed background + camera strip + map overlays
+ *           ├─ HudHeader          — ROV name, link indicators, latency, disconnect
+ *           ├─ FeedArea           — feed + camera strip + map + telemetry overlays
  *           └─ ControlsSection    — directional buttons + stop + motor indicators
  *
- * Phases implemented here:
- *   Phase 1 — Shell: fullscreen layout, HUD header, video placeholder, map overlay
- *   Phase 2 — Controls (click/touch): button grid, hold-to-move semantics
- *   Phase 3 — Controls (keyboard): WASD + Space/Shift via useKeyboardControls
- *   Phase 4 — WebSocket: useROVConnection hook wired to controls and header
- *   Phase 5 — Video feed (placeholder, real stream TBD)
+ * Wire protocol: documentation/ws-communication/protocol.md. The HUD talks to
+ * the relay through useROVConnection and shows two honest link indicators:
+ * RELAY (browser to relay socket) and SUB (relay's rov_status plus fresh
+ * end-to-end pongs). Latency is the full browser ↔ ROV round trip.
+ *
+ * Still to come:
+ *   Phase 5 — Video feed (placeholder now, MediaMTX streams later)
+ *   Phase 6 — Gamepad input (the axes API is already exposed by the hook)
  */
 
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { Instruction } from "@/relay/types";
+import type { DefaultAction, RovAction } from "@/relay/types";
 import { useKeyboardControls } from "./hooks/use-keyboard-controls";
 import {
   useROVConnection,
   type ConnectionStatus,
+  type LogLine,
+  type TelemetryReading,
 } from "./hooks/use-rov-connection";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -58,40 +62,70 @@ const CAMERAS = [
 
 type CameraId = (typeof CAMERAS)[number]["id"];
 
-// ─── Motor thrust — placeholder values ───────────────────────────────────────
-// In Phase 4+ these will be driven by telemetry from the relay.
-const INITIAL_MOTORS = { A: 0, B: 0, C: 0 };
+// ─── Motor thrust display ─────────────────────────────────────────────────────
+
+type MotorThrust = { A: number; B: number; C: number };
+
+/**
+ * Per-motor calibration caps, all 1.0 until a calibration UI exists.
+ * When that UI arrives it will own this as state and also call
+ * sendMotorLimit(), and the bars below will keep working unchanged.
+ */
+const DEFAULT_MOTOR_LIMITS: MotorThrust = { A: 1, B: 1, C: 1 };
+
+/**
+ * Map the currently sent action to per-motor display magnitudes (0 to 1).
+ *
+ * Per protocol.md section 4.1 the motor bars reflect what the browser itself
+ * is currently sending, computed locally. Telemetry never drives them, so
+ * they keep working even if the ROV reports nothing.
+ *
+ * Layout assumed by the default firmware: A and B are the left and right
+ * horizontal thrusters, C is the vertical one. Custom actions (rebound
+ * buttons sending strings only the student's firmware understands) map to
+ * zero because the browser cannot know their motor meaning.
+ */
+function actionToMotors(action: RovAction | null): MotorThrust {
+  switch (action) {
+    case "forward":
+    case "backward":
+      return { A: 1, B: 1, C: 0 };
+    case "left":
+      return { A: 0, B: 1, C: 0 };
+    case "right":
+      return { A: 1, B: 0, C: 0 };
+    case "up":
+    case "down":
+      return { A: 0, B: 0, C: 1 };
+    default:
+      // "stop", null, or any custom action the browser can't interpret
+      return { A: 0, B: 0, C: 0 };
+  }
+}
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
-/** Animated status dot — colour and pulse driven by ConnectionStatus. */
-function StatusDot({ status }: { status: ConnectionStatus }) {
-  // Map connection state to a colour and optional pulse animation
-  const isConnected = status === "connected";
-  const isError = status === "error";
+/** Visual tone of a link indicator dot. */
+type DotTone = "ok" | "warn" | "bad" | "dim";
 
-  let bg: string;
-  let glow: string | undefined;
-  if (isConnected) {
-    bg = "var(--d-green-bright)";
-    glow = "0 0 6px var(--d-green-bright)";
-  } else if (isError) {
-    bg = "var(--d-red-bright)";
-    glow = "0 0 6px var(--d-red-bright)";
-  } else {
-    // connecting
-    bg = "var(--d-amber-bright)";
-    glow = undefined;
-  }
-
-  const label =
-    status === "connected"
-      ? "connected"
-      : status === "error"
-      ? "connection error"
-      : status === "disconnected"
-      ? "disconnected"
-      : "connecting";
+/** Small status dot used by the link indicators in the header. */
+function StatusDot({
+  tone,
+  pulse,
+  label,
+}: {
+  tone: DotTone;
+  pulse: boolean;
+  label: string;
+}) {
+  const color =
+    tone === "ok"
+      ? "var(--d-green-bright)"
+      : tone === "warn"
+      ? "var(--d-amber-bright)"
+      : tone === "bad"
+      ? "var(--d-red-bright)"
+      : "var(--d-text-dim)";
 
   return (
     <span
@@ -101,13 +135,9 @@ function StatusDot({ status }: { status: ConnectionStatus }) {
         width: 8,
         height: 8,
         borderRadius: "50%",
-        background: bg,
-        boxShadow: glow,
-        // Pulse only when connected or connecting
-        animation:
-          isConnected || status === "connecting"
-            ? "hud-pulse 1.4s ease-in-out infinite"
-            : "none",
+        background: color,
+        boxShadow: tone === "dim" ? undefined : `0 0 6px ${color}`,
+        animation: pulse ? "hud-pulse 1.4s ease-in-out infinite" : "none",
         flexShrink: 0,
         transition: "background 0.3s, box-shadow 0.3s",
       }}
@@ -115,20 +145,80 @@ function StatusDot({ status }: { status: ConnectionStatus }) {
   );
 }
 
-/** Top strip: ROV name, status dot, latency badge, disconnect button. */
+/** A tracked-uppercase label plus a status dot, e.g. "RELAY ●". */
+function LinkIndicator({
+  text,
+  tone,
+  pulse,
+  title,
+  ariaLabel,
+}: {
+  text: string;
+  tone: DotTone;
+  pulse: boolean;
+  title?: string;
+  ariaLabel: string;
+}) {
+  return (
+    <span
+      title={title}
+      style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+    >
+      <span
+        style={{
+          fontSize: 9,
+          fontWeight: 500,
+          letterSpacing: "0.12em",
+          textTransform: "uppercase",
+          color: "var(--d-text-dim)",
+        }}
+      >
+        {text}
+      </span>
+      <StatusDot tone={tone} pulse={pulse} label={ariaLabel} />
+    </span>
+  );
+}
+
+/** Top strip: ROV name, link indicators, latency badge, disconnect button. */
 function HudHeader({
   rovName,
   status,
   latencyMs,
+  rovOnline,
+  isSpectator,
   dict,
   onDisconnect,
 }: {
   rovName: string;
   status: ConnectionStatus;
   latencyMs: number | null;
+  rovOnline: boolean | null;
+  isSpectator: boolean;
   dict: any;
   onDisconnect: () => void;
 }) {
+  // RELAY: the state of our own socket to the relay server.
+  const relayTone: DotTone =
+    status === "connected"
+      ? "ok"
+      : status === "connecting"
+      ? "warn"
+      : status === "error"
+      ? "bad"
+      : "dim";
+
+  // SUB: whether the actual submarine is reachable. rov_status is the
+  // relay's word; a fresh pong (latencyMs not null) proves the full path.
+  const subTone: DotTone =
+    rovOnline === true && latencyMs !== null
+      ? "ok"
+      : rovOnline === true
+      ? "warn" // relay says online but pongs aren't coming back (yet)
+      : rovOnline === false
+      ? "bad"
+      : "dim"; // unknown until the relay tells us
+
   return (
     <header
       className="hud-header"
@@ -144,8 +234,7 @@ function HudHeader({
         zIndex: 20,
       }}
     >
-      {/* Left: status dot + ROV name */}
-      <StatusDot status={status} />
+      {/* Left: ROV name + role labels */}
       <span
         className="font-medium text-sm tracking-wide"
         style={{ color: "var(--d-text)" }}
@@ -159,10 +248,49 @@ function HudHeader({
         {dict.pilot.piloting}
       </span>
 
+      {/* Spectator chip: another browser holds the controls */}
+      {isSpectator && (
+        <span
+          title={dict.pilot.spectatorHint}
+          style={{
+            fontSize: 9,
+            fontWeight: 500,
+            letterSpacing: "0.1em",
+            textTransform: "uppercase",
+            color: "var(--d-amber-bright)",
+            background: "rgba(212,146,10,0.12)",
+            border: "0.5px solid rgba(212,146,10,0.25)",
+            borderRadius: 99,
+            padding: "2px 8px",
+          }}
+        >
+          {dict.pilot.spectator}
+        </span>
+      )}
+
       {/* Spacer */}
       <div style={{ flex: 1 }} />
 
-      {/* Right: latency badge — colour-coded by severity */}
+      {/* Right: link indicators + latency badge */}
+      <LinkIndicator
+        text={dict.pilot.relayLink}
+        tone={relayTone}
+        pulse={status === "connected" || status === "connecting"}
+        ariaLabel={`relay link ${status}`}
+      />
+      <LinkIndicator
+        text={dict.pilot.subLink}
+        tone={subTone}
+        pulse={subTone === "ok"}
+        title={rovOnline === false ? dict.pilot.rovOffline : undefined}
+        ariaLabel={
+          rovOnline === false
+            ? dict.pilot.rovOffline
+            : `sub link ${subTone === "ok" ? "live" : subTone === "warn" ? "no response" : "unknown"}`
+        }
+      />
+
+      {/* Latency badge: full browser ↔ ROV round trip, colour-coded */}
       <span
         aria-label="latency"
         style={{
@@ -223,12 +351,133 @@ function HudHeader({
 }
 
 /**
+ * Telemetry + console overlay panel (top-right of the feed).
+ *
+ * Telemetry is informational only (protocol section 4.1): whatever named
+ * readings the firmware sends show up here as chips, and log lines appear
+ * in a small console so students can debug their ROV without a USB cable.
+ */
+function TelemetryPanel({
+  telemetry,
+  logs,
+  dict,
+}: {
+  telemetry: Record<string, TelemetryReading>;
+  logs: LogLine[];
+  dict: any;
+}) {
+  const names = Object.keys(telemetry).sort();
+  const recentLogs = logs.slice(-5);
+
+  const sectionLabel: React.CSSProperties = {
+    fontSize: 9,
+    fontWeight: 500,
+    letterSpacing: "0.12em",
+    textTransform: "uppercase",
+    color: "var(--d-text-dim)",
+  };
+
+  return (
+    <div
+      aria-label={dict.pilot.telemetryLabel}
+      style={{
+        position: "absolute",
+        top: 10,
+        right: 12,
+        zIndex: 10,
+        display: "flex",
+        flexDirection: "column",
+        gap: 6,
+        padding: "8px 10px",
+        background: "rgba(8,15,28,0.72)",
+        backdropFilter: "blur(8px)",
+        WebkitBackdropFilter: "blur(8px)",
+        borderRadius: 8,
+        border: "0.5px solid var(--d-border)",
+        minWidth: 150,
+        maxWidth: 240,
+      }}
+    >
+      {/* Telemetry readings, one chip per name */}
+      <div style={sectionLabel}>{dict.pilot.telemetryLabel}</div>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 12px" }}>
+        {names.length === 0 ? (
+          <span style={{ fontSize: 10, color: "var(--d-text-dim)" }}>—</span>
+        ) : (
+          names.map((name) => (
+            <span
+              key={name}
+              style={{ display: "inline-flex", alignItems: "baseline", gap: 5 }}
+            >
+              <span
+                style={{
+                  fontSize: 8,
+                  letterSpacing: "0.08em",
+                  textTransform: "uppercase",
+                  color: "var(--d-text-dim)",
+                }}
+              >
+                {name}
+              </span>
+              <span
+                style={{
+                  fontFamily: "var(--font-mono, monospace)",
+                  fontSize: 11,
+                  color: "var(--d-text)",
+                }}
+              >
+                {telemetry[name].value}
+              </span>
+            </span>
+          ))
+        )}
+      </div>
+
+      {/* Divider */}
+      <div style={{ height: 0.5, background: "var(--d-border)" }} />
+
+      {/* Firmware console: the last few log lines, newest at the bottom */}
+      <div style={sectionLabel}>{dict.pilot.consoleLabel}</div>
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          gap: 2,
+          fontFamily: "var(--font-mono, monospace)",
+          fontSize: 10,
+          color: "var(--d-text-muted)",
+          overflow: "hidden",
+        }}
+      >
+        {recentLogs.length === 0 ? (
+          <span style={{ color: "var(--d-text-dim)" }}>—</span>
+        ) : (
+          recentLogs.map((line, i) => (
+            <span
+              key={`${line.at}-${i}`}
+              style={{
+                whiteSpace: "nowrap",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+              }}
+            >
+              &gt; {line.text}
+            </span>
+          ))
+        )}
+      </div>
+    </div>
+  );
+}
+
+/**
  * FeedArea — the main middle section of the HUD.
  *
  * Layout strategy (matches the HUD diagram):
  *   - The live video feed fills the entire available area (position: absolute; inset: 0).
  *   - The camera thumbnail strip is an overlay panel at the bottom-left.
  *   - The map panel is an overlay panel at the bottom-right.
+ *   - The telemetry + console panel is an overlay at the top-right.
  *
  * This means the feed is always maximised — nothing sits alongside it in a flex row.
  * Phase 5: replace the inner feed placeholder with a real <video> / WebRTC element.
@@ -236,10 +485,17 @@ function HudHeader({
 function FeedArea({
   activeCamera,
   onSelectCamera,
+  telemetry,
+  logs,
+  errorText,
   dict,
 }: {
   activeCamera: CameraId;
   onSelectCamera: (id: CameraId) => void;
+  telemetry: Record<string, TelemetryReading>;
+  logs: LogLine[];
+  /** Fatal connection error to display over the feed, or null. */
+  errorText: string | null;
   dict: any;
 }) {
   const activeCam = CAMERAS.find((c) => c.id === activeCamera)!;
@@ -337,6 +593,37 @@ function FeedArea({
           {dict.pilot.cameraLabel} {activeCam.label}
         </div>
       </div>
+
+      {/* ── Fatal error banner — centred over everything ─────────────────── */}
+      {errorText && (
+        <div
+          role="alert"
+          style={{
+            position: "absolute",
+            top: "38%",
+            left: "50%",
+            transform: "translate(-50%, -50%)",
+            zIndex: 30,
+            padding: "10px 18px",
+            background: "rgba(139,32,32,0.35)",
+            backdropFilter: "blur(8px)",
+            WebkitBackdropFilter: "blur(8px)",
+            border: "0.5px solid var(--d-red-bright)",
+            borderRadius: 8,
+            color: "#f87171",
+            fontSize: 12,
+            fontWeight: 500,
+            letterSpacing: "0.04em",
+            maxWidth: "80%",
+            textAlign: "center",
+          }}
+        >
+          {errorText}
+        </div>
+      )}
+
+      {/* ── Telemetry + console panel — overlaid top-right ───────────────── */}
+      <TelemetryPanel telemetry={telemetry} logs={logs} dict={dict} />
 
       {/* ── Camera thumbnail strip — overlaid bottom-left ───────────────── */}
       <div
@@ -480,12 +767,10 @@ function FeedArea({
   );
 }
 
-// MapPlaceholder is now inlined inside FeedArea as an overlay panel.
-// Keeping this comment so the removal is traceable.
-
 /**
- * Motor thrust bar — read-only for now.
- * Phase 4+: wire to telemetry from the relay (ESP32 reporting actual motor speeds).
+ * Motor thrust bar. Shows the commanded magnitude the browser is currently
+ * sending, computed locally by actionToMotors (protocol section 4.1 —
+ * telemetry never drives these).
  */
 function MotorBar({ label, thrust }: { label: string; thrust: number }) {
   // thrust 0–1, clamped
@@ -538,7 +823,7 @@ function MotorBar({ label, thrust }: { label: string; thrust: number }) {
 function ControlButton({
   id,
   label,
-  instruction,
+  action,
   onStart,
   onStop,
   isActive,
@@ -547,8 +832,8 @@ function ControlButton({
 }: {
   id: string;
   label: string;
-  instruction: Instruction;
-  onStart: (inst: Instruction) => void;
+  action: DefaultAction;
+  onStart: (action: DefaultAction) => void;
   onStop: () => void;
   isActive: boolean;
   variant?: "default" | "stop";
@@ -561,7 +846,6 @@ function ControlButton({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 6,
-    fontSize: 10,
     fontWeight: 500,
     letterSpacing: "0.08em",
     cursor: "pointer",
@@ -590,6 +874,7 @@ function ControlButton({
             : "var(--d-border-bright)",
           color: isActive ? "#e0f0ff" : "var(--d-text-muted)",
           padding: "7px 10px",
+          fontSize: 10,
           transform: isActive ? "scale(0.93)" : "scale(1)",
           boxShadow: isActive
             ? "0 0 8px rgba(42,142,232,0.35)"
@@ -607,7 +892,7 @@ function ControlButton({
       // Mouse events
       onMouseDown={(e) => {
         e.preventDefault();
-        onStart(instruction);
+        onStart(action);
       }}
       onMouseUp={() => onStop()}
       onMouseLeave={() => {
@@ -616,7 +901,7 @@ function ControlButton({
       // Touch events (mobile / tablet)
       onTouchStart={(e) => {
         e.preventDefault();
-        onStart(instruction);
+        onStart(action);
       }}
       onTouchEnd={(e) => {
         e.preventDefault();
@@ -637,16 +922,19 @@ function ControlButton({
  *                              [motorC bar]
  */
 function ControlsSection({
-  activeInstruction,
+  activeAction,
   onStart,
   onStop,
   motors,
+  hint,
   dict,
 }: {
-  activeInstruction: Instruction | null;
-  onStart: (inst: Instruction) => void;
+  activeAction: RovAction | null;
+  onStart: (action: DefaultAction) => void;
   onStop: () => void;
-  motors: typeof INITIAL_MOTORS;
+  motors: MotorThrust;
+  /** Right-aligned hint text (keyboard map, or the spectator explanation). */
+  hint: string;
   dict: any;
 }) {
   return (
@@ -698,10 +986,10 @@ function ControlsSection({
         <ControlButton
           id="pilot-btn-fwd"
           label={dict.pilot.fwd}
-          instruction="forward"
+          action="forward"
           onStart={onStart}
           onStop={onStop}
-          isActive={activeInstruction === "forward"}
+          isActive={activeAction === "forward"}
         />
         <div />
 
@@ -709,26 +997,26 @@ function ControlsSection({
         <ControlButton
           id="pilot-btn-left"
           label={dict.pilot.left}
-          instruction="left"
+          action="left"
           onStart={onStart}
           onStop={onStop}
-          isActive={activeInstruction === "left"}
+          isActive={activeAction === "left"}
         />
         <ControlButton
           id="pilot-btn-back"
           label={dict.pilot.back_btn}
-          instruction="backward"
+          action="backward"
           onStart={onStart}
           onStop={onStop}
-          isActive={activeInstruction === "backward"}
+          isActive={activeAction === "backward"}
         />
         <ControlButton
           id="pilot-btn-right"
           label={dict.pilot.right}
-          instruction="right"
+          action="right"
           onStart={onStart}
           onStop={onStop}
-          isActive={activeInstruction === "right"}
+          isActive={activeAction === "right"}
         />
       </div>
 
@@ -752,10 +1040,10 @@ function ControlsSection({
       <ControlButton
         id="pilot-btn-stop"
         label={dict.pilot.stop}
-        instruction="stop"
+        action="stop"
         onStart={onStart}
         onStop={() => {}} // stop is always a one-shot, no "release" needed
-        isActive={activeInstruction === "stop"}
+        isActive={activeAction === "stop"}
         variant="stop"
         style={{ minWidth: 72, minHeight: 52 }}
       />
@@ -772,24 +1060,24 @@ function ControlsSection({
         <ControlButton
           id="pilot-btn-up"
           label={dict.pilot.up}
-          instruction="up"
+          action="up"
           onStart={onStart}
           onStop={onStop}
-          isActive={activeInstruction === "up"}
+          isActive={activeAction === "up"}
           style={{ minWidth: 44, minHeight: 36 }}
         />
         <ControlButton
           id="pilot-btn-down"
           label={dict.pilot.down}
-          instruction="down"
+          action="down"
           onStart={onStart}
           onStop={onStop}
-          isActive={activeInstruction === "down"}
+          isActive={activeAction === "down"}
           style={{ minWidth: 44, minHeight: 36 }}
         />
       </div>
 
-      {/* ── Keyboard hint ─────────────────────────────────────────────────── */}
+      {/* ── Hint (keyboard map, or spectator explanation) ─────────────────── */}
       <div
         style={{
           marginLeft: "auto",
@@ -800,9 +1088,9 @@ function ControlsSection({
           textAlign: "right",
           flexShrink: 0,
         }}
-        aria-label="Keyboard shortcut hint"
+        aria-label="Controls hint"
       >
-        {dict.pilot.keyboardHint}
+        {hint}
       </div>
     </section>
   );
@@ -819,54 +1107,76 @@ function ControlsSection({
 export function PilotHUD({ rov, lang, dict }: PilotHUDProps) {
   const router = useRouter();
 
-  // ── Phase 4: WebSocket connection ────────────────────────────────────────────
-  // The hook manages the WS lifecycle, registration, latency ping, and reconnect.
+  // ── WebSocket connection ────────────────────────────────────────────────────
+  // The hook manages the WS lifecycle, registration, the steady latency ping
+  // (which also feeds the firmware failsafe), reconnects, and inbound
+  // telemetry / log / rov_status / control messages.
   const {
     status: wsStatus,
+    errorCode,
     latencyMs,
-    sendInstruction: wsSendInstruction,
+    rovOnline,
+    hasControl,
+    telemetry,
+    logs,
+    sendCommand,
     disconnect: wsDisconnect,
   } = useROVConnection(rov.token);
 
+  // hasControl === false means another browser holds the pilot seat and we
+  // are spectating: controls are visible but inert. Null (not yet told) is
+  // treated as having control so the UI doesn't flash on connect.
+  const isSpectator = hasControl === false;
+
   // ── UI state ────────────────────────────────────────────────────────────────
   const [activeCamera, setActiveCamera] = useState<CameraId>("cam1");
-  const [activeInstruction, setActiveInstruction] =
-    useState<Instruction | null>(null);
-  // Motor thrust — Phase 4+: will be driven by telemetry from the relay
-  const [motors] = useState(INITIAL_MOTORS);
+  const [activeAction, setActiveAction] = useState<RovAction | null>(null);
 
-  // ── Instruction callbacks ────────────────────────────────────────────────────
+  // Motor bars reflect what we are currently sending, computed locally and
+  // scaled by the calibration caps (protocol section 4.1).
+  const motors = useMemo<MotorThrust>(() => {
+    const base = actionToMotors(activeAction);
+    return {
+      A: base.A * DEFAULT_MOTOR_LIMITS.A,
+      B: base.B * DEFAULT_MOTOR_LIMITS.B,
+      C: base.C * DEFAULT_MOTOR_LIMITS.C,
+    };
+  }, [activeAction]);
+
+  // ── Action callbacks ────────────────────────────────────────────────────────
   /**
    * Called when a control button is pressed or a key is held.
-   * Updates the active instruction visually and forwards it to the relay.
+   * Updates the active action visually and sends it to the relay once
+   * (commands are edge-triggered on the wire).
    */
-  const handleInstructionStart = useCallback(
-    (instruction: Instruction) => {
-      setActiveInstruction(instruction);
-      wsSendInstruction(instruction);
+  const handleActionStart = useCallback(
+    (action: DefaultAction) => {
+      setActiveAction(action);
+      sendCommand(action);
     },
-    [wsSendInstruction]
+    [sendCommand]
   );
 
   /**
-   * Called when a control button is released or a key is lifted.
-   * Sends a 'stop' command and clears the active instruction highlight.
+   * Called when a control button is released or all keys are lifted.
+   * Sends a 'stop' command and clears the active action highlight.
    */
-  const handleInstructionStop = useCallback(() => {
-    setActiveInstruction(null);
-    wsSendInstruction("stop");
-  }, [wsSendInstruction]);
+  const handleActionStop = useCallback(() => {
+    setActiveAction(null);
+    sendCommand("stop");
+  }, [sendCommand]);
 
-  // ── Phase 3: keyboard controls ──────────────────────────────────────────────
+  // ── Keyboard controls ───────────────────────────────────────────────────────
   useKeyboardControls({
-    onInstruction: (instruction) => {
-      if (instruction === "stop") {
-        handleInstructionStop();
+    onAction: (action) => {
+      if (action === "stop") {
+        handleActionStop();
       } else {
-        handleInstructionStart(instruction);
+        handleActionStart(action);
       }
     },
-    enabled: true,
+    // Spectators watch; they don't get to drive from the keyboard either.
+    enabled: !isSpectator,
   });
 
   // ── Disconnect handler ──────────────────────────────────────────────────────
@@ -878,6 +1188,16 @@ export function PilotHUD({ rov, lang, dict }: PilotHUDProps) {
     wsDisconnect();
     router.push(`/${lang}/my-rovs`);
   }, [wsDisconnect, lang, router]);
+
+  // Fatal connection problems get a visible banner instead of an endless
+  // "connecting" state: a relay rejection (e.g. invalid token) or the
+  // reconnect loop giving up.
+  const errorText =
+    errorCode === "invalid_token"
+      ? dict.pilot.errorInvalidToken
+      : errorCode !== null || wsStatus === "error"
+      ? dict.pilot.errorConnection
+      : null;
 
   // ── Render ──────────────────────────────────────────────────────────────────
   return (
@@ -913,6 +1233,8 @@ export function PilotHUD({ rov, lang, dict }: PilotHUDProps) {
           rovName={rov.name}
           status={wsStatus}
           latencyMs={latencyMs}
+          rovOnline={rovOnline}
+          isSpectator={isSpectator}
           dict={dict}
           onDisconnect={handleDisconnect}
         />
@@ -921,17 +1243,30 @@ export function PilotHUD({ rov, lang, dict }: PilotHUDProps) {
         <FeedArea
           activeCamera={activeCamera}
           onSelectCamera={setActiveCamera}
+          telemetry={telemetry}
+          logs={logs}
+          errorText={errorText}
           dict={dict}
         />
 
-        {/* ── Controls bar ── */}
-        <ControlsSection
-          activeInstruction={activeInstruction}
-          onStart={handleInstructionStart}
-          onStop={handleInstructionStop}
-          motors={motors}
-          dict={dict}
-        />
+        {/* ── Controls bar (dimmed and inert while spectating) ── */}
+        <div
+          style={
+            isSpectator
+              ? { opacity: 0.45, pointerEvents: "none" }
+              : undefined
+          }
+          aria-disabled={isSpectator}
+        >
+          <ControlsSection
+            activeAction={activeAction}
+            onStart={handleActionStart}
+            onStop={handleActionStop}
+            motors={motors}
+            hint={isSpectator ? dict.pilot.spectatorHint : dict.pilot.keyboardHint}
+            dict={dict}
+          />
+        </div>
       </div>
     </>
   );
