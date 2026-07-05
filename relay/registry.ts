@@ -3,15 +3,16 @@ import { WebSocket } from 'ws';
 export interface Client {
   ws: WebSocket;
   role: 'user' | 'rov';
-  rovId: string;
+  /** API token shared by the paired user and ROV hardware. */
+  token: string;
   lastHeartbeat: number;
 }
 
 export class ROVRegistry {
   private clients: Set<Client> = new Set();
 
-  addClient(ws: WebSocket, role: 'user' | 'rov', rovId: string) {
-    const client: Client = { ws, role, rovId, lastHeartbeat: Date.now() };
+  addClient(ws: WebSocket, role: 'user' | 'rov', token: string) {
+    const client: Client = { ws, role, token, lastHeartbeat: Date.now() };
     this.clients.add(client);
     
     ws.on('close', () => {
@@ -27,8 +28,8 @@ export class ROVRegistry {
     }
   }
 
-  forwardToROV(rovId: string, message: any) {
-    const targetROV = Array.from(this.clients).find(c => c.role === 'rov' && c.rovId === rovId);
+  forwardToROV(token: string, message: any) {
+    const targetROV = Array.from(this.clients).find(c => c.role === 'rov' && c.token === token);
     if (targetROV && targetROV.ws.readyState === WebSocket.OPEN) {
       targetROV.ws.send(JSON.stringify(message));
     }
@@ -39,13 +40,15 @@ export class ROVRegistry {
   }
 
   private handleDisconnect(client: Client) {
+    const tokenLabel = `${client.token.slice(0, 4)}…`;
+
     if (client.role === 'user') {
       // User disconnected, stop ROV immediately
-      this.forwardToROV(client.rovId, { type: 'command', instruction: 'stop' });
-      console.log(`User for ${client.rovId} disconnected. Sending stop command.`);
+      this.forwardToROV(client.token, { type: 'command', instruction: 'stop' });
+      console.log(`User for token ${tokenLabel} disconnected. Sending stop command.`);
       // TODO: Update Supabase to release lock
     } else if (client.role === 'rov') {
-      console.log(`ROV ${client.rovId} disconnected.`);
+      console.log(`ROV for token ${tokenLabel} disconnected.`);
       // TODO: Update Supabase to set online: false
     }
   }

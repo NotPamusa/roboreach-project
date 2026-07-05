@@ -8,11 +8,11 @@ export class ROVClient {
     this.url = url;
   }
 
-  connect(rovId: string) {
+  connect(token: string) {
     this.ws = new WebSocket(this.url);
     
     this.ws.onopen = () => {
-      this.ws?.send(JSON.stringify({ type: 'register', role: 'user', rovId }));
+      this.ws?.send(JSON.stringify({ type: 'register', role: 'user', token }));
     };
 
     this.ws.onmessage = (event) => {

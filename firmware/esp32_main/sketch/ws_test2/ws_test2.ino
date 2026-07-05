@@ -22,7 +22,7 @@ void webSocketEvent(WStype_t type, uint8_t *payload, size_t length) {
     JsonDocument doc;
     doc["type"] = "register";
     doc["role"] = "rov";
-    doc["rovId"] = "ROV_TEST";
+    doc["rovId"] = "rov-1";
 
     String jsonString;
     serializeJson(doc, jsonString);

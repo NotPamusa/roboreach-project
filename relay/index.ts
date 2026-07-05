@@ -16,8 +16,8 @@ wss.on('connection', (ws: WebSocket) => {
 
       switch (msg.type) {
         case 'register':
-          registry.addClient(ws, msg.role, msg.rovId);
-          console.log(`Registered ${msg.role} for ROV ${msg.rovId}`);
+          registry.addClient(ws, msg.role, msg.token);
+          console.log(`Registered ${msg.role} for token ${msg.token.slice(0, 4)}…`);
           break;
         case 'heartbeat':
           registry.updateHeartbeat(ws);
@@ -25,7 +25,7 @@ wss.on('connection', (ws: WebSocket) => {
         case 'command':
           const clientInfo = registry.getClientByWs(ws);
           if (clientInfo && clientInfo.role === 'user') {
-            registry.forwardToROV(clientInfo.rovId, msg);
+            registry.forwardToROV(clientInfo.token, msg);
           }
           break;
       }

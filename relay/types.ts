@@ -3,7 +3,8 @@ export type Role = 'user' | 'rov';
 export interface RegisterMessage {
   type: 'register';
   role: Role;
-  rovId: string;
+  /** 16-character API token that uniquely identifies the ROV. */
+  token: string;
 }
 
 export interface HeartbeatMessage {
