@@ -1,43 +1,68 @@
 /**
  * app/[lang]/pilot/[rovId]/page.tsx
  *
- * Immersive fullscreen pilot view placeholder.
- * Does not show main navbar/footer.
+ * Thin server component for the immersive fullscreen pilot view.
+ *
+ * Responsibilities (server-only):
+ *   1. Validate the locale param and redirect to 404 if unknown
+ *   2. Authenticate the session via Supabase (server client)
+ *   3. Fetch the ROV record and verify ownership — 404 if not found or not owned
+ *   4. Load the i18n dictionary
+ *   5. Render the BubblesLayer (deterministic server markup) and
+ *      hand everything to the <PilotHUD> client component
+ *
+ * No navbar or footer — the page is intentionally fullscreen.
+ * See pilot-hud.tsx for all interactive state and controls.
  */
 
 import { notFound } from "next/navigation";
 import { getDictionary, hasLocale } from "../../dictionaries";
 import { createClient } from "@/lib/supabase/server";
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { PilotHUD } from "./pilot-hud";
+
+// ─── Bubbles layer (server-rendered) ─────────────────────────────────────────
+// Defined here so the initial HTML already contains the bubble markup,
+// avoiding a flash of empty background on mount.
+// Values are deterministic (no Math.random) to keep SSR and hydration in sync.
+
+// Each entry: [left %, size px, duration s, delay s]
+const BUBBLE_PARAMS: [number, number, number, number][] = [
+  [5, 10, 18, -2],
+  [12, 6, 22, -7],
+  [20, 14, 16, -4],
+  [28, 8, 24, -1],
+  [35, 18, 20, -9],
+  [43, 5, 28, -6],
+  [51, 12, 15, -3],
+  [60, 9, 21, -8],
+  [68, 16, 17, -5],
+  [75, 7, 25, -2],
+  [82, 11, 19, -7],
+  [90, 20, 23, -4],
+  [96, 8, 26, -1],
+];
 
 function BubblesLayer() {
-  const bubbles: [number, number, number, number][] = [
-    [10, 20, 15, -1],
-    [30, 15, 12, -4],
-    [50, 25, 18, -3],
-    [70, 12, 10, -5],
-    [90, 30, 22, -2],
-  ];
-
   return (
-    <div className="bubbles-layer opacity-40" aria-hidden="true">
-      {bubbles.map(([left, size, duration, delay], i) => (
+    <div className="bubbles-layer" aria-hidden="true" style={{ opacity: 0.3 }}>
+      {BUBBLE_PARAMS.map(([left, size, duration, delay], i) => (
         <div
           key={i}
           className="bubble"
           style={{
             left: `${left}%`,
-            width:  `${size}px`,
+            width: `${size}px`,
             height: `${size}px`,
             animationDuration: `${duration}s`,
-            animationDelay:    `${delay}s`,
+            animationDelay: `${delay}s`,
           }}
         />
       ))}
     </div>
   );
 }
+
+// ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default async function PilotPage({
   params,
@@ -46,50 +71,47 @@ export default async function PilotPage({
 }) {
   const { lang, rovId } = await params;
 
+  // 1. Locale guard
   if (!hasLocale(lang)) notFound();
 
-  const dict = await getDictionary(lang);
-  const supabase = await createClient();
+  // 2. Load dictionary and Supabase client in parallel
+  const [dict, supabase] = await Promise.all([
+    getDictionary(lang),
+    createClient(),
+  ]);
 
+  // 3. Fetch the ROV — the RLS policy on the `rovs` table already ensures
+  //    only the owner (or authorised team member) can read this row, so
+  //    a null result means "not found OR not authorised" → 404 is correct.
   const { data: rov } = await supabase
     .from("rovs")
-    .select("name")
+    .select("id, name, token")
     .eq("id", rovId)
     .single();
 
   if (!rov) notFound();
 
+  // 4. Render: the bubbles are absolutely positioned behind the HUD so they
+  //    animate freely across the full viewport without affecting layout flow.
   return (
-    <div className="flex flex-col min-h-screen bg-d-bg text-d-text relative overflow-hidden justify-center items-center">
+    <div
+      style={{
+        position: "fixed",
+        inset: 0,
+        overflow: "hidden",
+        background: "var(--d-bg)",
+      }}
+    >
+      {/* Ambient background bubbles (SSR, no JS, behind everything) */}
       <BubblesLayer />
 
-      <div className="z-10 text-center flex flex-col items-center gap-6 px-6 max-w-md">
-        <div className="sys p-8 backdrop-blur-md bg-d-surface/60 border-d-border shadow-2xl flex flex-col items-center gap-4">
-          <div className="w-12 h-12 rounded-full border border-d-blue-bright flex items-center justify-center bg-d-blue/15 text-d-blue-bright font-mono animate-pulse">
-            ROV
-          </div>
-          
-          <div>
-            <h1 className="text-lg font-medium text-d-text uppercase tracking-wider">
-              {rov.name}
-            </h1>
-            <p className="text-[10px] text-d-text-dim tracking-[0.15em] uppercase mt-1">
-              {dict.pilot.title}
-            </p>
-          </div>
-
-          <div className="border border-d-border-bright rounded p-3 bg-d-bg/80 text-xs font-mono text-d-text-muted mt-2">
-            {dict.pilot.placeholder}
-          </div>
-
-          <Link
-            href={`/${lang}/my-rovs`}
-            className="mt-4 inline-flex items-center gap-2 text-xs text-d-blue-bright hover:text-d-text transition-colors"
-          >
-            <ArrowLeft className="w-3 h-3" />
-            {dict.pilot.back}
-          </Link>
-        </div>
+      {/* Fullscreen interactive HUD (Client Component, stacked above bubbles) */}
+      <div style={{ position: "relative", zIndex: 1, height: "100%" }}>
+        <PilotHUD
+          rov={{ id: rov.id, name: rov.name, token: rov.token }}
+          lang={lang}
+          dict={dict}
+        />
       </div>
     </div>
   );
