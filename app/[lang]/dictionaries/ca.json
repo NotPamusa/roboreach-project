@@ -114,8 +114,6 @@
   "pilot": {
     "piloting": "Pilotant",
     "releaseRov": "Allibera el ROV",
-    "primaryCamera": "Càmera principal (WebRTC)",
-    "secondaryCamera": "Càmera secundària / Telemetria",
     "joystick": "Àrea del joystick",
     "title": "Pilotatge de ROV",
     "placeholder": "Vista del pilot en construcció",
@@ -124,6 +122,7 @@
     "cameraLabel": "CÀMERA DEL LLOC",
     "mapLabel": "MAPA",
     "noSignal": "SENSE SENYAL",
+    "streamConnecting": "CONNECTANT…",
     "controlsLabel": "CONTROLS",
     "fwd": "END.",
     "back_btn": "ENR.",

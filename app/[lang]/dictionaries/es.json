@@ -114,8 +114,6 @@
   "pilot": {
     "piloting": "Pilotando",
     "releaseRov": "Liberar ROV",
-    "primaryCamera": "Cámara principal (WebRTC)",
-    "secondaryCamera": "Cámara secundaria / Telemetría",
     "joystick": "Área del joystick",
     "title": "Pilotaje de ROV",
     "placeholder": "Vista del piloto en construcción",
@@ -124,6 +122,7 @@
     "cameraLabel": "CÁMARA DEL RECINTO",
     "mapLabel": "MAPA",
     "noSignal": "SIN SEÑAL",
+    "streamConnecting": "CONECTANDO…",
     "controlsLabel": "CONTROLES",
     "fwd": "AVANC.",
     "back_btn": "RETR.",

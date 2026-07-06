@@ -48,8 +48,7 @@ Comments and documentation language must be natural, clear, and not contain any 
 
 Core functionalities are explained in the /documentation/ folder, clearly organized within many independent folders and .md files rather than one huge document.
 
-Always show me a diff/summary of file changes and wait for explicit approval before running git add or git commit. Never assume "no remote" or "isolated worktree" means commits don't need review.
-Worktrees for isolated review/exploration are fine with permission; always let me read generated docs/files before committing them, regardless of remote status.
+
 
 
 <!-- END:nextjs-agent-rules -->

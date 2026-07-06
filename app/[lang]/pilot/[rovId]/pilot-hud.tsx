@@ -16,8 +16,10 @@
  * RELAY (browser to relay socket) and SUB (relay's rov_status plus fresh
  * end-to-end pongs). Latency is the full browser ↔ ROV round trip.
  *
+ * Video: the feed is a live WebRTC (WHEP) stream of the selected pool camera
+ * served by MediaMTX. See documentation/video/pool_cameras.md.
+ *
  * Still to come:
- *   Phase 5 — Video feed (placeholder now, MediaMTX streams later)
  *   Phase 6 — Gamepad input (the axes API is already exposed by the hook)
  */
 
@@ -26,6 +28,8 @@
 import { useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { DefaultAction, RovAction } from "@/relay/types";
+import { CAMERAS, type CameraId, whepUrlFor } from "@/lib/video/cameras";
+import { WhepPlayer, type StreamStatus } from "@/components/video/whep-player";
 import { useKeyboardControls } from "./hooks/use-keyboard-controls";
 import {
   useROVConnection,
@@ -49,18 +53,8 @@ interface PilotHUDProps {
   dict: any; // Full dictionary; only dict.pilot.* keys are used here
 }
 
-// ─── Camera definitions ───────────────────────────────────────────────────────
-// Each entry represents one pool camera that can be selected.
-// In the future these could come from the database / environment.
-
-const CAMERAS = [
-  { id: "cam1", label: "1" },
-  { id: "cam2", label: "2" },
-  { id: "cam3", label: "3" },
-  { id: "cam4", label: "4" },
-] as const;
-
-type CameraId = (typeof CAMERAS)[number]["id"];
+// Camera definitions (ids, labels and MediaMTX paths) live in
+// lib/video/cameras.ts so the player and the HUD share one list.
 
 // ─── Motor thrust display ─────────────────────────────────────────────────────
 
@@ -480,7 +474,8 @@ function TelemetryPanel({
  *   - The telemetry + console panel is an overlay at the top-right.
  *
  * This means the feed is always maximised — nothing sits alongside it in a flex row.
- * Phase 5: replace the inner feed placeholder with a real <video> / WebRTC element.
+ * The feed itself is a live WebRTC stream (WhepPlayer) of the selected pool
+ * camera; while it is connecting or down, the no-signal placeholder shows.
  */
 function FeedArea({
   activeCamera,
@@ -500,6 +495,10 @@ function FeedArea({
 }) {
   const activeCam = CAMERAS.find((c) => c.id === activeCamera)!;
 
+  // Reported by the player: drives the placeholder overlay. Every camera
+  // switch remounts the player, which immediately reports "connecting".
+  const [streamStatus, setStreamStatus] = useState<StreamStatus>("connecting");
+
   return (
     /* Positioning context for all overlay panels */
     <div
@@ -510,7 +509,6 @@ function FeedArea({
       }}
     >
       {/* ── Main feed (fills the entire area) ──────────────────────────── */}
-      {/* Phase 5: swap this div for <video> / WebRTC player component */}
       <div
         style={{
           position: "absolute",
@@ -518,8 +516,26 @@ function FeedArea({
           background: "#040d18",
           overflow: "hidden",
         }}
-        aria-label={`${dict.pilot.cameraLabel} ${activeCam.label} — ${dict.pilot.noSignal}`}
+        aria-label={
+          streamStatus === "playing"
+            ? `${dict.pilot.cameraLabel} ${activeCam.label}`
+            : `${dict.pilot.cameraLabel} ${activeCam.label} — ${
+                streamStatus === "connecting"
+                  ? dict.pilot.streamConnecting
+                  : dict.pilot.noSignal
+              }`
+        }
       >
+        {/* Live WebRTC feed (zIndex 0, under every overlay). The key forces
+            a full remount on camera switch: unmount tears the old WHEP
+            session down, mount opens a fresh one. That remount IS the whole
+            switching implementation. */}
+        <WhepPlayer
+          key={activeCamera}
+          url={whepUrlFor(activeCamera)}
+          onStatusChange={setStreamStatus}
+        />
+
         {/* Subtle scanline overlay — keeps the "instrument readout" feel */}
         <div
           aria-hidden="true"
@@ -533,43 +549,49 @@ function FeedArea({
           }}
         />
 
-        {/* No-signal placeholder (centred) */}
-        <div
-          style={{
-            position: "absolute",
-            inset: 0,
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: 12,
-          }}
-        >
-          <svg
-            width={56}
-            height={42}
-            viewBox="0 0 56 42"
-            fill="none"
-            aria-hidden="true"
-            style={{ opacity: 0.15 }}
-          >
-            <rect x={4} y={6} width={48} height={30} rx={5} stroke="#60a5fa" strokeWidth={1.5} />
-            <circle cx={28} cy={21} r={7} stroke="#60a5fa" strokeWidth={1.2} />
-            <circle cx={28} cy={21} r={2.5} fill="#60a5fa" fillOpacity={0.4} />
-            <rect x={42} y={11} width={7} height={5} rx={2} fill="#60a5fa" fillOpacity={0.3} />
-          </svg>
-          <span
+        {/* Placeholder (centred) — only while the stream is not playing.
+            "connecting" means a WHEP session is being negotiated (or retried
+            after a failure); "failed" means the camera source is down. */}
+        {streamStatus !== "playing" && (
+          <div
             style={{
-              fontSize: 10,
-              fontWeight: 500,
-              letterSpacing: "0.16em",
-              color: "var(--d-text-dim)",
-              textTransform: "uppercase",
+              position: "absolute",
+              inset: 0,
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 12,
             }}
           >
-            {dict.pilot.noSignal}
-          </span>
-        </div>
+            <svg
+              width={56}
+              height={42}
+              viewBox="0 0 56 42"
+              fill="none"
+              aria-hidden="true"
+              style={{ opacity: 0.15 }}
+            >
+              <rect x={4} y={6} width={48} height={30} rx={5} stroke="#60a5fa" strokeWidth={1.5} />
+              <circle cx={28} cy={21} r={7} stroke="#60a5fa" strokeWidth={1.2} />
+              <circle cx={28} cy={21} r={2.5} fill="#60a5fa" fillOpacity={0.4} />
+              <rect x={42} y={11} width={7} height={5} rx={2} fill="#60a5fa" fillOpacity={0.3} />
+            </svg>
+            <span
+              style={{
+                fontSize: 10,
+                fontWeight: 500,
+                letterSpacing: "0.16em",
+                color: "var(--d-text-dim)",
+                textTransform: "uppercase",
+              }}
+            >
+              {streamStatus === "connecting"
+                ? dict.pilot.streamConnecting
+                : dict.pilot.noSignal}
+            </span>
+          </div>
+        )}
 
         {/* Top-left: active camera badge */}
         <div

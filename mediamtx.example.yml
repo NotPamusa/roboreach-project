@@ -8,4 +8,8 @@ paths:
   cirs_cam4:
     source: rtsp://user:<password>@84.88.154.152:12954/Streaming/Channels/402
 
-webrtcAdditionalHosts: [localhost] # for local testing
+# Hosts the browser is told it can reach WebRTC media on. Add the dev
+# machine's LAN IP to test from another device, and the server's public
+# hostname or IP in production. CORS needs no config: webrtcAllowOrigin
+# already defaults to * in MediaMTX.
+webrtcAdditionalHosts: [localhost]
