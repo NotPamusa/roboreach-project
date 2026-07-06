@@ -165,9 +165,8 @@ export default async function HomePage({
         <h1 className="text-lg font-medium text-d-text mt-1">{username}</h1>
       </header>
 
-      {/* ── Mission status hero ─────────────────────────────────────── */}
+      {/* ── Home hero: team ROVs or onboarding steps ────────────────── */}
       <section>
-        <SectionLabel className="mb-2">{dict.home.missionStatus}</SectionLabel>
         <div
           className="rounded-lg p-5"
           style={{
