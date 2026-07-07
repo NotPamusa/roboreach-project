@@ -19,6 +19,8 @@
  * inside the database anyway.
  */
 
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import Image from "next/image";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
@@ -58,7 +60,7 @@ export default async function ProjectJoinCodePage({
       .single(),
     supabase
       .from("editions")
-      .select("id, name")
+      .select("id, name, year, location")
       .eq("id", editionId)
       .maybeSingle(),
     supabase.rpc("get_join_code", { p_edition_id: editionId }),
@@ -77,23 +79,32 @@ export default async function ProjectJoinCodePage({
   // The host students must type in their browser, shown in step 1.
   const host = (await headers()).get("host") ?? "";
 
-  // One caption and one placeholder screenshot per tutorial step.
+  // One caption and one screenshot per tutorial step. Screenshots show
+  // localized UI, so the file name carries the current locale
+  // (join-step-N-{lang}.png). Falls back to the language-neutral SVG
+  // placeholder for any step that doesn't have a real screenshot yet.
+  const stepImage = (step: number) => {
+    const localized = `join-step-${step}-${lang}.png`;
+    const onDisk = existsSync(join(process.cwd(), "public", "tutorial", localized));
+    return onDisk ? `/tutorial/${localized}` : `/tutorial/join-step-${step}.png`;
+  };
+
   const steps = [
     {
       caption: dict.teaching.projectStep1.replace("{host}", host),
-      image: "/tutorial/join-step-1.svg",
+      image: stepImage(1),
     },
     {
       caption: dict.teaching.projectStep2,
-      image: "/tutorial/join-step-2.svg",
+      image: stepImage(2),
     },
     {
       caption: dict.teaching.projectStep3.replace("{name}", edition.name),
-      image: "/tutorial/join-step-3.svg",
+      image: stepImage(3),
     },
     {
       caption: dict.teaching.projectStep4,
-      image: "/tutorial/join-step-4.svg",
+      image: stepImage(4),
     },
   ];
 
@@ -104,12 +115,47 @@ export default async function ProjectJoinCodePage({
 
       <main className="relative z-10 flex-1 flex flex-col items-center gap-8 px-6 py-10 overflow-auto">
         {/* ── Brand and edition header ─────────────────────────────── */}
-        <header className="flex flex-col items-center gap-1">
+        {/* Name, year and location are exactly the fields students search
+            editions by, so all three are shown large to make spotting the
+            right one from across the room easy. */}
+        <header className="flex flex-col items-center gap-3">
           <div className="flex items-center gap-2">
-            <Logo width={26} height={26} />
-            <span className="text-sm font-medium text-d-text">RoboReach</span>
+            <Logo width={22} height={22} />
+            <span className="text-[13px] font-medium text-d-text-muted">
+              RoboReach
+            </span>
           </div>
-          <p className="text-[12px] text-d-text-muted">{edition.name}</p>
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
+            <h1 className="text-[clamp(32px,5vw,56px)] font-medium leading-tight text-d-text text-center">
+              {edition.name}
+            </h1>
+            <div className="flex items-center gap-2">
+              {/* Location is optional on an edition, so only shown when set */}
+              {edition.location && (
+                <span
+                  className="px-4 py-1 rounded-full text-[clamp(16px,2vw,22px)] font-medium tracking-wide"
+                  style={{
+                    background: "rgba(90, 132, 168, 0.12)",
+                    color: "var(--d-text-muted)",
+                    border: "0.5px solid var(--d-border)",
+                  }}
+                >
+                  {edition.location}
+                </span>
+              )}
+              {/* Show year */}
+              <span
+                className="px-4 py-1 rounded-full text-[clamp(16px,2vw,22px)] font-medium tracking-wide"
+                style={{
+                  background: "rgba(26, 110, 181, 0.15)",
+                  color: "var(--d-blue-bright)",
+                  border: "0.5px solid rgba(42, 142, 232, 0.25)",
+                }}
+              >
+                {edition.year}
+              </span>
+            </div>
+          </div>
         </header>
 
         {/* ── The join code, as big as it gets ─────────────────────── */}
@@ -127,13 +173,15 @@ export default async function ProjectJoinCodePage({
         </section>
 
         {/* ── How to join, one card per step ───────────────────────── */}
-        <section className="w-full max-w-6xl flex flex-col items-center gap-3 mt-auto">
+        {/* Near full width so the four screenshots fill a wide projector
+            instead of being capped at a narrow reading column. */}
+        <section className="w-full max-w-[1900px] flex flex-col items-center gap-4 mt-auto">
           <SectionLabel>{dict.teaching.projectHowTitle}</SectionLabel>
-          <div className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {steps.map((step, index) => (
               <div
                 key={step.image}
-                className="rounded-lg p-3 flex flex-col gap-2"
+                className="rounded-lg p-3 flex flex-col gap-3"
                 style={{
                   background: "var(--d-card)",
                   border: "0.5px solid var(--d-border)",
@@ -150,9 +198,9 @@ export default async function ProjectJoinCodePage({
                   className="w-full h-auto rounded-md"
                   style={{ border: "0.5px solid var(--d-border)" }}
                 />
-                <div className="flex items-start gap-2">
+                <div className="flex items-start gap-3">
                   <div
-                    className="w-5 h-5 shrink-0 rounded-full flex items-center justify-center text-[11px] font-medium"
+                    className="w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-[16px] font-medium"
                     style={{
                       border: "1px solid var(--d-blue-bright)",
                       color: "var(--d-blue-bright)",
@@ -160,7 +208,7 @@ export default async function ProjectJoinCodePage({
                   >
                     {index + 1}
                   </div>
-                  <p className="text-[12px] text-d-text-muted leading-snug">
+                  <p className="text-[19px] text-d-text-muted leading-snug">
                     {step.caption}
                   </p>
                 </div>
