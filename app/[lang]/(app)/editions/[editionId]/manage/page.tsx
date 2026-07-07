@@ -222,6 +222,7 @@ export default async function ManageEditionPage({
             </SectionLabel>
             <JoinCodePanel
               editionId={editionId}
+              lang={lang}
               currentCode={joinCodeRes.data ?? null}
               expiresAt={edition.join_code_expires_at}
               labels={{
@@ -239,6 +240,7 @@ export default async function ManageEditionPage({
                 shareCodeLabel: dict.teaching.shareCodeLabel,
                 copyBtn: dict.teaching.copyBtn,
                 copiedBtn: dict.teaching.copiedBtn,
+                projectBtn: dict.teaching.projectBtn,
                 errorNotAuthorized: dict.teaching.errorNotAuthorized,
                 errorEditionNotFound: dict.teaching.errorEditionNotFound,
                 errorGeneric: dict.teaching.errorGeneric,

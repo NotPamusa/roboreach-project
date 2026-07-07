@@ -7,8 +7,9 @@
  * the active code:
  *
  *   - The status box at the top is always visible: either the current
- *     code, big enough to project on a classroom screen with a copy
- *     button, or a "no code yet" placeholder.
+ *     code with copy and "project" buttons (the latter opens the
+ *     fullscreen projection page in a new window), or a "no code yet"
+ *     placeholder.
  *   - The status box also shows when the code expires, as a live
  *     countdown ("23h 58min") or "never" when no expiry is set.
  *   - The input is prefilled with a generated all-digit code, so it can
@@ -24,6 +25,8 @@ import { createClient } from "@/lib/supabase/client";
 
 interface JoinCodePanelProps {
   editionId: string;
+  /** Current locale, used to build the projection page link */
+  lang: string;
   /** The currently active join code, or null when none is set */
   currentCode: string | null;
   /** ISO timestamp when the current code expires, or null for never */
@@ -43,6 +46,7 @@ interface JoinCodePanelProps {
     shareCodeLabel: string;
     copyBtn: string;
     copiedBtn: string;
+    projectBtn: string;
     errorNotAuthorized: string;
     errorEditionNotFound: string;
     errorGeneric: string;
@@ -78,6 +82,7 @@ function formatTimeLeft(expiresAt: string): string | null {
 
 export function JoinCodePanel({
   editionId,
+  lang,
   currentCode,
   expiresAt,
   labels,
@@ -179,13 +184,25 @@ export function JoinCodePanel({
             <div className="font-mono text-5xl tracking-[0.35em] text-d-text text-center break-all pl-[0.35em]">
               {shownCode}
             </div>
-            <button
-              type="button"
-              onClick={handleCopy}
-              className="px-3 py-1.5 rounded-md border border-d-border-bright text-[11px] font-medium text-d-text-muted hover:text-d-text transition-colors"
-            >
-              {copied ? labels.copiedBtn : labels.copyBtn}
-            </button>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <button
+                type="button"
+                onClick={handleCopy}
+                className="px-3 py-1.5 rounded-md border border-d-border-bright text-[11px] font-medium text-d-text-muted hover:text-d-text transition-colors"
+              >
+                {copied ? labels.copiedBtn : labels.copyBtn}
+              </button>
+              {/* Opens the projectable fullscreen page in a new window,
+                  with the code in big text and the student join tutorial */}
+              <a
+                href={`/${lang}/editions/${editionId}/project`}
+                target="_blank"
+                rel="noopener"
+                className="px-3 py-1.5 rounded-md border border-d-border-bright text-[11px] font-medium text-d-text-muted hover:text-d-text transition-colors"
+              >
+                {labels.projectBtn}
+              </a>
+            </div>
           </>
         ) : (
           /* No code configured yet */
@@ -232,32 +249,17 @@ export function JoinCodePanel({
             <div className="text-[10px] text-d-text-dim mb-1">
               {labels.newCodeLabel}
             </div>
-            <div className="relative">
-              <input
-                type="text"
-                value={draft}
-                onChange={(e) => setDraft(e.target.value.toUpperCase())}
-                maxLength={32}
-                autoComplete="off"
-                autoCapitalize="off"
-                autoCorrect="off"
-                spellCheck={false}
-                className="w-40 bg-[#090e1a] border border-d-border rounded-md pl-3 pr-8 py-2 font-mono text-sm tracking-widest text-d-text focus:outline-none focus:border-d-blue-bright"
-              />
-              {/* Pencil icon signals the draft is editable, not a readout */}
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-d-text-dim pointer-events-none"
-              >
-                <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
-              </svg>
-            </div>
+            <input
+              type="text"
+              value={draft}
+              onChange={(e) => setDraft(e.target.value.toUpperCase())}
+              maxLength={32}
+              autoComplete="off"
+              autoCapitalize="off"
+              autoCorrect="off"
+              spellCheck={false}
+              className="w-40 bg-[#090e1a] border border-d-border rounded-md px-3 py-2 font-mono text-sm tracking-widest text-d-text focus:outline-none focus:border-d-blue-bright"
+            />
             <p className="text-[10px] text-d-text-dim mt-1 max-w-[220px]">
               {labels.editCodeHint}
             </p>
