@@ -22,7 +22,13 @@ interface NavbarProps {
   lang: string;
   /** Translated strings — passed from the parent server layout */
   dict: {
-    nav: { home: string; admin: string; editions: string; myRovs: string };
+    nav: {
+      home: string;
+      admin: string;
+      editions: string;
+      myRovs: string;
+      teaching: string;
+    };
     common: { logout: string };
   };
 }
@@ -60,6 +66,9 @@ export default async function Navbar({ lang, dict }: NavbarProps) {
   }
 
   const isTeacher = profile?.role === "teacher";
+  const isAdmin = profile?.role === "admin";
+  // Staff covers both roles: teachers and admins share the Teaching area.
+  const isStaff = isTeacher || isAdmin;
   const username = profile?.username ?? "";
   const initials = deriveInitials(username);
 
@@ -101,8 +110,13 @@ export default async function Navbar({ lang, dict }: NavbarProps) {
         {/* My ROVs — the user's personal ROV instances */}
         <NavItem href={`/${lang}/my-rovs`} label={dict.nav.myRovs} />
 
-        {/* Admin — visible to teachers only */}
-        {isTeacher && (
+        {/* Teaching: edition creation and management, for teachers and admins */}
+        {isStaff && (
+          <NavItem href={`/${lang}/teaching`} label={dict.nav.teaching} />
+        )}
+
+        {/* Admin: technical tools, visible to admins only */}
+        {isAdmin && (
           <NavItem href={`/${lang}/admin`} label={dict.nav.admin} />
         )}
       </div>

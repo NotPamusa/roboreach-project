@@ -16,18 +16,19 @@ This document details the core tables that make up the initial RoboReach schema,
 **Purpose**: Represents a single run of the RoboReach workshop.
 *   **Key Columns**:
     *   `name`, `year`, `location`: Metadata.
-    *   `join_code` (TEXT): Stores the **bcrypt hash** of the join code. Plaintext is never stored.
+    *   `join_code` (TEXT): Stores the join code in **plaintext** (since migration 005). The column has no client SELECT grant; teachers and admins read it through the role-checked `get_join_code()` RPC.
     *   `join_code_expires_at` (TIMESTAMPTZ): Optional expiry timestamp.
     *   `closed`, `finished` (BOOLEAN): State flags to lock down the edition.
 *   **Functions**:
-    *   `rotate_join_code()`: Generates/updates the hash.
+    *   `rotate_join_code()`: Sets or replaces the code (teachers and admins only).
+    *   `get_join_code()`: Returns the current code (teachers and admins only).
 
 ## 3. `edition_members`
 **Purpose**: Junction table linking `profiles` to `editions`.
 *   **Key Columns**:
     *   `user_id`, `edition_id` (Composite PK).
 *   **Notes**: 
-    *   Students cannot INSERT here directly. They must use the `join_edition(edition_id, plaintext_code)` RPC function which validates the bcrypt hash securely.
+    *   Students cannot INSERT here directly. They must use the `join_edition(edition_id, plaintext_code)` RPC function which validates the code server-side.
 
 ## 4. `teams`
 **Purpose**: A group of students sharing a ROV.

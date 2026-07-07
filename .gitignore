@@ -56,3 +56,9 @@ CLAUDE.md
 
 # firmware secrets
 firmware/*/src/config.h
+
+# git repo inside git repo (roboreach library)
+/firmware/RoboReachLIBRARY/RoboReach/
+
+# vscode
+main.code-workspace

@@ -14,6 +14,7 @@
  * run once membership is confirmed.
  */
 
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getDictionary, hasLocale } from "../../../dictionaries";
 import { createClient } from "@/lib/supabase/server";
@@ -50,27 +51,35 @@ export default async function EditionDetailPage({
   // The proxy already guards this route, this is just a safety net.
   if (!user) redirect(`/${lang}/login`);
 
-  // Edition, membership of this edition, and the user's team ids,
-  // fetched in parallel.
-  const [editionRes, membershipRes, myTeamsRes] = await Promise.all([
-    supabase
-      .from("editions")
-      .select("id, name, year, location, finished, closed")
-      .eq("id", editionId)
-      .maybeSingle(),
-    supabase
-      .from("edition_members")
-      .select("edition_id")
-      .eq("user_id", user.id)
-      .eq("edition_id", editionId)
-      .maybeSingle(),
-    supabase.from("team_members").select("team_id").eq("user_id", user.id),
-  ]);
+  // Edition, membership of this edition, the user's team ids, and the
+  // user's role (to offer the manage page to staff), fetched in parallel.
+  const [editionRes, membershipRes, myTeamsRes, profileRes] =
+    await Promise.all([
+      supabase
+        .from("editions")
+        .select("id, name, year, location, finished, closed")
+        .eq("id", editionId)
+        .maybeSingle(),
+      supabase
+        .from("edition_members")
+        .select("edition_id")
+        .eq("user_id", user.id)
+        .eq("edition_id", editionId)
+        .maybeSingle(),
+      supabase.from("team_members").select("team_id").eq("user_id", user.id),
+      supabase
+        .from("profiles")
+        .select("role")
+        .eq("user_id", user.id)
+        .single(),
+    ]);
 
   const edition = editionRes.data;
   if (!edition) notFound();
 
   const isMember = membershipRes.data !== null;
+  const role = profileRes.data?.role;
+  const isStaff = role === "teacher" || role === "admin";
   const myTeamIds = new Set(
     (myTeamsRes.data ?? []).map((row) => row.team_id)
   );
@@ -110,6 +119,15 @@ export default async function EditionDetailPage({
           )}
           {edition.finished && (
             <Chip variant="dim">{dict.editions.chipFinished}</Chip>
+          )}
+          {/* Teachers and admins get a shortcut to the management page */}
+          {isStaff && (
+            <Link
+              href={`/${lang}/editions/${editionId}/manage`}
+              className="ml-auto text-[11px] font-medium px-3 py-1 rounded border border-d-blue-bright text-d-blue-bright hover:bg-[rgba(26,110,181,0.15)] transition-colors whitespace-nowrap"
+            >
+              {dict.teaching.manageBtn}
+            </Link>
           )}
         </div>
         <p className="text-[11px] text-d-text-muted mt-0.5">

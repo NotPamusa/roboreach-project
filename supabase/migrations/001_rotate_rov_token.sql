@@ -1,4 +1,9 @@
--- Add secure function to rotate ROV token
+-- =============================================================================
+-- RoboReach — Rotate ROV Token
+-- Migration: 001_rotate_rov_token.sql
+--
+-- Add secure function to rotate ROV token.
+-- =============================================================================
 CREATE OR REPLACE FUNCTION public.rotate_rov_token(p_rov_id UUID)
 RETURNS TEXT
 LANGUAGE plpgsql

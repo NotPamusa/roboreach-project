@@ -4,7 +4,7 @@ Security in RoboReach relies on PostgreSQL's Row-Level Security (RLS) combined w
 
 ## 1. Explicit Grants (Least Privilege)
 The project `config.toml` has `auto_expose_new_tables = false`. This means even if RLS policies allow access to a row, PostgREST will deny access unless `GRANT` statements explicitly allow it.
-*   **Column Filtering**: Grants are used to hide sensitive columns from the API. For example, `GRANT SELECT` on `editions` explicitly excludes `join_code` and `join_code_expires_at`. The client simply cannot query these fields, regardless of their role.
+*   **Column Filtering**: Grants are used to hide sensitive columns from the API. For example, `GRANT SELECT` on `editions` explicitly excludes `join_code`. The client simply cannot query this field, regardless of their role; teachers and admins read the code through the role-checked `get_join_code()` RPC instead.
 *   **Role Revocation**: The `anon` role has **zero** grants on tables like `rovs`. Everything requires an authenticated session.
 
 ## 2. Anonymous Sign-in Strategy
@@ -35,6 +35,6 @@ Every table has RLS enabled. Policies are designed to isolate data based on edit
 
 ## 4. Security Definer Functions
 Because RLS prevents students from directly inserting into `edition_members`, they use a `SECURITY DEFINER` function to join:
-*   **`join_edition(edition_id, plaintext_code)`**: Runs with elevated privileges. It hashes the plaintext code, verifies it against the database, checks expiration/closure, and ensures the user is not a guest. Only if all checks pass does it perform the `INSERT` into `edition_members`.
+*   **`join_edition(edition_id, plaintext_code)`**: Runs with elevated privileges. It verifies the provided code against the stored one, checks expiration/closure, and ensures the user is not a guest. Only if all checks pass does it perform the `INSERT` into `edition_members`.
 
 Similarly, **`generate_rov_token()`** uses `gen_random_uuid()` to create a secure 16-character token. A trigger ensures that even if a malicious client tries to `INSERT` a custom token into the `rovs` table, the server forcibly overwrites it with a securely generated one.

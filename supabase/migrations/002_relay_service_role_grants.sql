@@ -1,5 +1,5 @@
 -- =============================================================================
--- RoboReach - Relay service role grants
+-- RoboReach — Relay Service Role Grants
 -- Migration: 002_relay_service_role_grants.sql
 --
 -- The WebSocket relay (relay/index.ts) connects with the service role key to:

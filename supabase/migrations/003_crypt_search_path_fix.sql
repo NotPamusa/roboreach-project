@@ -1,5 +1,6 @@
 -- =============================================================================
--- 003_crypt_search_path_fix.sql
+-- RoboReach — Crypt Search Path Fix
+-- Migration: 003_crypt_search_path_fix.sql
 --
 -- Fix: join_edition() failed at the code check with "function crypt(text,
 -- text) does not exist" (SQLSTATE 42883), surfaced in the app as the generic

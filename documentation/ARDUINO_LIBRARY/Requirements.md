@@ -1,0 +1,1 @@
+This document goes over all the requirements and specifications by the Arduino team needed to be met for the library to be added to the official Library Manager in Arduino IDE

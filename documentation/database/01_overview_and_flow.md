@@ -24,7 +24,7 @@ Guests can create a personal ROV and pilot it, but they are **blocked** from vie
 The lifecycle of the RoboReach database models real-world physical workshops.
 
 ### Step 1: Edition Creation
-A `teacher` (or, like all examples with teachers, an `admin` can do it too) creates a new `edition` (e.g., "RoboReach Summer 2025 UdG"). The system generates a database row for the edition. The teacher generates a join code (which is hashed via bcrypt and stored in the database).
+A `teacher` (or, like all examples with teachers, an `admin` can do it too) creates a new `edition` (e.g., "RoboReach Summer 2025 UdG"). The system generates a database row for the edition. The teacher generates a join code, stored as plaintext and readable back at any time by teachers and admins via the `get_join_code` RPC.
 
 ### Step 2: Sharing the Code
 The teacher shares the plaintext join code with the students, likely in-person.
@@ -35,7 +35,7 @@ Students arrive at the app. They can either:
 2.  **Play as Guest**: Use anonymous sign-in. They bypass registration but are restricted to personal ROVs.
 
 ### Step 4: Joining an Edition
-A full student user enters the plaintext join code. The app calls the `join_edition` RPC function. This function securely hashes the provided code, compares it to the stored hash, checks if the edition is closed or the code is expired, and if successful, adds the student to `edition_members`.
+A full student user enters the plaintext join code. The app calls the `join_edition` RPC function. This function compares the provided code with the stored one, checks if the edition is closed or the code is expired, and if successful, adds the student to `edition_members`.
 
 ### Step 5: Forming Teams
 Once inside an edition, students can see other members. They can create a `team` (scoped to that edition) and join it, creating rows in `team_members`.

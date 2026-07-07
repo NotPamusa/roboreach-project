@@ -1,6 +1,6 @@
 # RoboReach Communication Protocol
 
-How the pilot's browser, the relay server, and the ROV (ESP32) talk over WebSockets. This is the authoritative spec — it supersedes [`communication_protocol.md`](./communication_protocol.md). The reasoning behind the design is in [`protocol_review.md`](./protocol_review.md). Implemented across the relay (`relay/`), the browser hook (`app/[lang]/pilot/[rovId]/hooks/use-rov-connection.ts`), and the test firmware (`firmware/esp32_main/sketch/ws_test5/`). The RoboReach Arduino library (section 6) is still future work.
+How the pilot's browser, the relay server, and the ROV (ESP32) talk over WebSockets. This is the authoritative spec — it supersedes [`communication_protocol.md`](./communication_protocol.md). The reasoning behind the design is in [`protocol_review.md`](./protocol_review.md). Implemented across the relay (`relay/`), the browser hook (`app/[lang]/pilot/[rovId]/hooks/use-rov-connection.ts`), and the RoboReach Arduino library (`firmware/RoboReachLIBRARY/RoboReach/`, section 6). The flat test firmware `firmware/esp32_main/sketch/ws_test5/` implements the same rov side without the library abstraction.
 
 ## 1. The big picture
 
@@ -186,7 +186,7 @@ The relay injects a `stop` when the pilot's socket drops — but if the relay it
 
 The deadline watches *any* inbound message, not just control ones — and since `ping` arrives every ~250 ms (§4.3), a present-but-idle pilot keeps the ROV armed without sending a single command. When the pilot's browser freezes, closes, or loses its link, the pings stop, the deadline passes, and the motors zero.
 
-The RoboReach library implements this for free: when the deadline passes it acts as if a `stop` command had arrived — `readCommand()` returns `"stop"` and all axes read `0`. Students only have to handle `"stop"` correctly, which they must do anyway.
+The RoboReach library implements this for free: when the deadline passes it acts as if a `stop` command had arrived — `available()` goes true, `read()` returns `"stop"` and all axes read `0`. Students only have to handle `"stop"` correctly, which they must do anyway.
 
 ### 5.2 Cadence — what keeps the failsafe fed
 
@@ -201,19 +201,24 @@ When the pilot leaves, the browser sends a `stop` and closes. The relay also inj
 
 ## 6. The firmware library
 
-Students code and flash their own firmware, but on top of a RoboReach Arduino library designed to feel like `Serial`: WiFi, the WebSocket, JSON, registration, heartbeats, ping replies and the failsafe all live inside it. A sketch of the API (direction, not final):
+Students code and flash their own firmware, but on top of the RoboReach Arduino library (its own public repo, mirrored at `firmware/RoboReachLIBRARY/RoboReach/`), designed to feel like `Serial`: WiFi, the WebSocket, JSON, registration, heartbeats, ping replies and the failsafe all live inside it. The API:
 
 ```cpp
-Robo.begin(ssid, pass, token);     // WiFi + relay connection + registration
-Robo.loop();                       // call every loop() — keeps everything alive
+RoboReach.begin(ssid, pass, token);   // WiFi + relay connection + registration
+RoboReach.update();                   // call every loop() — keeps everything alive
 
-String cmd = Robo.readCommand();   // "" or "forward" / "stop" / "endavant" / whatever the buttons send
-float x   = Robo.axis("x");        // latest axes value, -1.0 … 1.0 (0 if never received)
-float cap = Robo.maxThrust("A");   // latest motor_limit for A, 0.0 … 1.0 (default 1.0)
+if (RoboReach.available()) {          // a new command arrived (edge-triggered)
+  String cmd = RoboReach.read();      // "forward" / "stop" / "endavant" / whatever the buttons send
+}
+float x   = RoboReach.axis("x");      // latest axes value, -1.0 … 1.0 (0 if never received)
+float cap = RoboReach.maxThrust("A"); // latest motor_limit for A, 0.0 … 1.0 (default 1.0)
 
-Robo.send("rssi", WiFi.RSSI());    // telemetry: one named value
-Robo.log("motors armed");          // log: free text to the pilot page
+RoboReach.send("depth", 1.4);         // telemetry: one named value
+RoboReach.log("motors armed");        // log: free text to the pilot page
+RoboReach.isConnected();              // WiFi up and registration accepted
 ```
+
+The library also sends `rssi` and `uptime` telemetry automatically every 2 s, so the HUD shows live readings even from a minimal sketch. A `begin(ssid, pass, token, host, port)` overload points at a LAN relay during development; the default host is compiled into the library.
 
 The student's job is what a robotics class should be: read commands, mix axes into motor power, multiply by `maxThrust()`, write PWM.
 
