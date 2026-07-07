@@ -15,8 +15,13 @@
 /** Protocol version the current codebase speaks. Sent in `register` as `v`. */
 export const PROTOCOL_VERSION = 1;
 
-/** Who is registering. `rovCam` is reserved for a future ESP32-CAM role. */
-export type Role = 'user' | 'rov';
+/**
+ * Who is registering. `user` is the pilot's browser, `rov` the motor ESP32,
+ * and `rovCam` the onboard ESP32-CAM, which registers with the same token as
+ * its motor board and then pushes one JPEG frame per binary WS message
+ * (see documentation/video/esp32_cam_design.md).
+ */
+export type Role = 'user' | 'rov' | 'rovCam';
 
 /**
  * An action name carried by a `command` message. Deliberately an open string:
@@ -46,7 +51,7 @@ export type DefaultAction = (typeof DEFAULT_ACTIONS)[number];
 export type ErrorCode =
   | 'invalid_token' // no ROV row matches the token: fatal, do not retry
   | 'bad_version' // client speaks a newer protocol than the relay: fatal
-  | 'invalid_role' // role is not 'user' or 'rov': fatal
+  | 'invalid_role' // role is not 'user', 'rov' or 'rovCam': fatal
   | 'server_error'; // relay-side failure (e.g. database down): retry later
 
 // ── Setup ─────────────────────────────────────────────────────────────────────
@@ -186,6 +191,23 @@ export interface HeartbeatMessage {
   type: 'heartbeat';
 }
 
+// ── Video (ESP32-CAM to browser, relay forwards and replays) ──────────────────
+
+/**
+ * Stream metadata sent once by the ESP32-CAM right after `registered`.
+ * The video frames themselves are NOT JSON: after registering, every binary
+ * WebSocket message from the rovCam socket is one complete JPEG frame, which
+ * the relay fans out to the room's users as-is. Binary versus text is what
+ * separates frames from this control protocol, so no framing header is
+ * needed. The relay remembers the latest cam_info and replays it to users
+ * who register later, so a late-joining browser still learns the dimensions.
+ */
+export interface CamInfoMessage {
+  type: 'cam_info';
+  width: number;
+  height: number;
+}
+
 // ── Union ─────────────────────────────────────────────────────────────────────
 
 export type WSMessage =
@@ -201,4 +223,5 @@ export type WSMessage =
   | PongMessage
   | RovStatusMessage
   | ControlMessage
-  | HeartbeatMessage;
+  | HeartbeatMessage
+  | CamInfoMessage;

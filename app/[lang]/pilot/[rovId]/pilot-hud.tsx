@@ -30,12 +30,14 @@ import { useRouter } from "next/navigation";
 import type { DefaultAction, RovAction } from "@/relay/types";
 import { CAMERAS, type CameraId, whepUrlFor } from "@/lib/video/cameras";
 import { WhepPlayer, type StreamStatus } from "@/components/video/whep-player";
+import { MjpegCanvas } from "@/components/video/mjpeg-canvas";
 import { useKeyboardControls } from "./hooks/use-keyboard-controls";
 import {
   useROVConnection,
   type ConnectionStatus,
   type LogLine,
   type TelemetryReading,
+  type VideoFrameListener,
 } from "./hooks/use-rov-connection";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -474,14 +476,17 @@ function TelemetryPanel({
  *   - The telemetry + console panel is an overlay at the top-right.
  *
  * This means the feed is always maximised — nothing sits alongside it in a flex row.
- * The feed itself is a live WebRTC stream (WhepPlayer) of the selected pool
- * camera; while it is connecting or down, the no-signal placeholder shows.
+ * The feed itself is live video of the selected camera, played by whichever
+ * player its kind needs: WhepPlayer (WebRTC) for the pool cameras, or
+ * MjpegCanvas for the ROV's onboard camera, whose JPEG frames arrive on the
+ * relay socket. While it is connecting or down, the no-signal placeholder shows.
  */
 function FeedArea({
   activeCamera,
   onSelectCamera,
   telemetry,
   logs,
+  subscribeVideoFrame,
   errorText,
   dict,
 }: {
@@ -489,6 +494,8 @@ function FeedArea({
   onSelectCamera: (id: CameraId) => void;
   telemetry: Record<string, TelemetryReading>;
   logs: LogLine[];
+  /** ROV camera frame subscription, from useROVConnection. */
+  subscribeVideoFrame: (listener: VideoFrameListener) => () => void;
   /** Fatal connection error to display over the feed, or null. */
   errorText: string | null;
   dict: any;
@@ -526,15 +533,23 @@ function FeedArea({
               }`
         }
       >
-        {/* Live WebRTC feed (zIndex 0, under every overlay). The key forces
-            a full remount on camera switch: unmount tears the old WHEP
-            session down, mount opens a fresh one. That remount IS the whole
-            switching implementation. */}
-        <WhepPlayer
-          key={activeCamera}
-          url={whepUrlFor(activeCamera)}
-          onStatusChange={setStreamStatus}
-        />
+        {/* Live feed (zIndex 0, under every overlay), picked by camera kind.
+            The key forces a full remount on camera switch: unmount tears the
+            old player down (WHEP session or frame subscription), mount opens
+            a fresh one. That remount IS the whole switching implementation. */}
+        {activeCam.kind === "whep" ? (
+          <WhepPlayer
+            key={activeCamera}
+            url={whepUrlFor(activeCamera)}
+            onStatusChange={setStreamStatus}
+          />
+        ) : (
+          <MjpegCanvas
+            key={activeCamera}
+            subscribe={subscribeVideoFrame}
+            onStatusChange={setStreamStatus}
+          />
+        )}
 
         {/* Subtle scanline overlay — keeps the "instrument readout" feel */}
         <div
@@ -1141,6 +1156,7 @@ export function PilotHUD({ rov, lang, dict }: PilotHUDProps) {
     hasControl,
     telemetry,
     logs,
+    subscribeVideoFrame,
     sendCommand,
     disconnect: wsDisconnect,
   } = useROVConnection(rov.token);
@@ -1267,6 +1283,7 @@ export function PilotHUD({ rov, lang, dict }: PilotHUDProps) {
           onSelectCamera={setActiveCamera}
           telemetry={telemetry}
           logs={logs}
+          subscribeVideoFrame={subscribeVideoFrame}
           errorText={errorText}
           dict={dict}
         />

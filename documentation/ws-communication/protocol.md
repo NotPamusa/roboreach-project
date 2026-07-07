@@ -12,7 +12,7 @@ How the pilot's browser, the relay server, and the ROV (ESP32) talk over WebSock
    "user"          pairs both sides by token           "rov"
 ```
 
-The browser registers as `user`, the ESP32 as `rov`. The relay pairs the two that share the same token and forwards messages between them — it never talks to the ROV on its own beyond a safety `stop`. (`rovCam` is reserved for the future ESP32-CAM.)
+The browser registers as `user`, the ESP32 as `rov`. The relay pairs the two that share the same token and forwards messages between them — it never talks to the ROV on its own beyond a safety `stop`. A third role, `rovCam`, is the ROV's onboard ESP32-CAM: it registers with the same token and streams video to the room's users (§4.7).
 
 **Every message is a JSON object with a `type` field.** Unknown types and unknown fields are ignored, never an error — that's how features get added without breaking old firmware or old browser tabs.
 
@@ -34,6 +34,8 @@ Students never see this JSON. Their firmware uses the RoboReach Arduino library 
 | `rov_status`  | relay → user      | Paired ROV is online / offline.                |
 | `control`     | relay → user      | You are / aren't the active pilot.             |
 | `heartbeat`   | rov → relay       | Liveness fallback when nothing else is sent.   |
+| `cam_info`    | rovCam → user     | Video stream dimensions, once after register.  |
+| *(binary)*    | rovCam → user     | One JPEG video frame per binary WS message.    |
 
 ## 2. Registration
 
@@ -43,7 +45,7 @@ First message on any socket:
 { "type": "register", "role": "user", "token": "c35b49aa2c3c4fa6", "v": 1 }
 ```
 
-- `role`: `"user"` (browser) or `"rov"` (ESP32).
+- `role`: `"user"` (browser), `"rov"` (motor ESP32) or `"rovCam"` (onboard ESP32-CAM).
 - `token`: the ROV's 16-char token from Supabase. Pairs user↔rov.
 - `v`: protocol version the client speaks. Optional but recommended.
 
@@ -174,7 +176,21 @@ With `granted: false` you're a spectator — you still receive `telemetry`, `log
 { "type": "heartbeat" }
 ```
 
-Any message from the ROV refreshes its "last alive" timestamp at the relay. The library sends a bare `heartbeat` every ~5 s only when nothing else has gone out, so the relay (and Supabase's online flag) never mistake a quiet ROV for a dead one.
+Any message from the ROV refreshes its "last alive" timestamp at the relay. The library sends a bare `heartbeat` every ~5 s only when nothing else has gone out, so the relay (and Supabase's online flag) never mistake a quiet ROV for a dead one. The camera board sends the same heartbeat, tracked separately by the relay.
+
+### 4.7 Video — `cam_info` and binary JPEG frames
+
+The ROV's onboard ESP32-CAM registers as `rovCam` with the same token as its motor board (the design and its trade-offs live in `documentation/video/esp32_cam_design.md`). After `registered` it sends its stream dimensions once:
+
+```json
+{ "type": "cam_info", "width": 640, "height": 480 }
+```
+
+The relay forwards `cam_info` to the room's users and also remembers the latest one, replaying it to users who register later. It is cleared when the camera disconnects.
+
+The frames themselves are **not JSON**: every *binary* WebSocket message from the rovCam socket is one complete JPEG frame, no framing header. This works because there is exactly one camera per room, JPEG is self-delimiting, and binary versus text already separates frames from the control protocol. The relay fans each frame out to the pilot and spectators as-is, skipping any user whose socket has too much queued (~256 KB): a slow viewer gets a lower frame rate instead of accumulating seconds of lag. The browser paints the frames onto a canvas (`components/video/mjpeg-canvas.tsx`).
+
+The camera never receives control messages, has no failsafe, and does not affect `rov_status` (which describes the motor board). A dead camera is noticed by its frames stopping.
 
 ## 5. Safety
 
@@ -231,7 +247,7 @@ Known trade-off: that token is both the ROV's device identity and the pilot's ac
 ## 8. Lifecycle
 
 1. **Provision** — create the ROV in the web app, generate its token, flash it into the ESP32.
-2. **ROV boots** — library joins WiFi, connects, sends `register` → gets `registered`; relay marks it online.
+2. **ROV boots** — library joins WiFi, connects, sends `register` → gets `registered`; relay marks it online. The camera board does the same as `rovCam`, then sends `cam_info` and starts streaming frames.
 3. **Pilot opens the page** — browser sends `register` → gets `registered`, then `rov_status` and `control`.
 4. **Piloting** — browser sends `command`/`axes`/`motor_limit` (edge-triggered) plus a steady `ping`; ROV sends `telemetry`/`log` and echoes `pong`. Ping measures latency end-to-end and keeps the firmware failsafe fed.
 5. **Pilot leaves** — browser sends `stop`, closes; relay injects a backup `stop` and releases control.
@@ -241,7 +257,7 @@ Known trade-off: that token is both the ROV's device identity and the pilot's ac
 
 ```jsonc
 // ── setup ────────────────────────────────────────────────
-{ "type": "register",   "role": "rov" | "user", "token": "…", "v": 1 }
+{ "type": "register",   "role": "rov" | "user" | "rovCam", "token": "…", "v": 1 }
 { "type": "registered" }
 { "type": "error", "code": "invalid_token", "message": "…" }
 
@@ -261,5 +277,9 @@ Known trade-off: that token is both the ROV's device identity and the pilot's ac
 // ── liveness / timing ────────────────────────────────────
 { "type": "ping", "id": 17 }   // browser → rov (relay forwards)
 { "type": "pong", "id": 17 }   // rov → browser (relay forwards)
-{ "type": "heartbeat" }        // rov → relay, fallback only
+{ "type": "heartbeat" }        // rov / rovCam → relay, fallback only
+
+// ── video (rovCam → browser, relay fans out) ─────────────
+{ "type": "cam_info", "width": 640, "height": 480 }
+// ...plus one complete JPEG per BINARY WebSocket message (no JSON, no header)
 ```

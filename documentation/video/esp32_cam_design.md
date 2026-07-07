@@ -1,10 +1,24 @@
-# ESP32-CAM onboard video: decided design (not built yet)
+# ESP32-CAM onboard video: design (implemented)
 
 The ROV carries a second board, an ESP32-CAM (AI-Thinker style, OV2640
-sensor), meant to stream first-person video into the pilot page next to the
-four pool cameras. Nothing in this document is implemented yet; it records
-the decided architecture so the implementation phase can start without
-reopening the debate.
+sensor), that streams first-person video into the pilot page next to the
+four pool cameras. This document records the decided architecture and the
+alternatives that were weighed. The chosen path is now implemented across:
+
+- **Firmware:** the RoboReach Arduino library v1.0.2
+  (`firmware/RoboReachLIBRARY/RoboReach/`, `RoboReach.beginCamera(...)` and
+  the CameraStream example).
+- **Relay:** `relay/types.ts` (role `rovCam`, `cam_info`), `relay/registry.ts`
+  (camera socket per room, binary fan-out with backpressure, cam_info
+  replay), `relay/index.ts` (registration and routing).
+- **Browser:** `lib/video/cameras.ts` (camera `kind`, the "ROV" entry),
+  `use-rov-connection.ts` (binary frames on the control socket,
+  `subscribeVideoFrame`, `camInfo`), `components/video/mjpeg-canvas.tsx`
+  (the canvas player), and FeedArea in `pilot-hud.tsx` (picks the player by
+  camera kind).
+
+The wire details below are also specced in
+`documentation/ws-communication/protocol.md` section 4.7.
 
 ## Constraints that shape everything
 
@@ -74,7 +88,8 @@ sweeping works unchanged.
 
 ### Firmware (sketch)
 
-Lives in `firmware/esp32_cam/` (already stubbed, board `esp32cam`):
+Lives in the RoboReach Arduino library (`firmware/RoboReachLIBRARY/RoboReach/`),
+so a student's camera sketch is just `beginCamera(...)` plus `update()`:
 
 - `esp_camera_init` with the AI-Thinker pin map, `FRAMESIZE_VGA`,
   `jpeg_quality` 12 to 15, 2 frame buffers in PSRAM.

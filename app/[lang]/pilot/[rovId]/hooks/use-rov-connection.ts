@@ -14,6 +14,11 @@
  *     browser ↔ ROV round trip. The same steady ping is what feeds the
  *     firmware failsafe, so it must keep running even when no key is held.
  *   - Receives telemetry, log, rov_status and control and exposes them
+ *   - Receives the ROV camera's video: each binary message on this same
+ *     socket is one JPEG frame from the onboard ESP32-CAM, handed to
+ *     subscribers via subscribeVideoFrame (a ref based path, not React
+ *     state, so 10 to 15 frames per second never cause re-renders). The
+ *     camera's cam_info metadata is exposed as camInfo.
  *   - Exposes sendCommand / sendAxes / sendMotorLimit for the controls
  *   - Exposes disconnect() which sends a 'stop' command first (safety)
  *
@@ -58,6 +63,15 @@ export interface LogLine {
   at: number;
 }
 
+/** Stream dimensions announced by the ROV camera (cam_info message). */
+export interface CamInfo {
+  width: number;
+  height: number;
+}
+
+/** Callback receiving one complete JPEG frame from the ROV camera. */
+export type VideoFrameListener = (frame: ArrayBuffer) => void;
+
 export interface ROVConnectionHandle {
   /** Current relay connection status. Drives the RELAY indicator. */
   status: ConnectionStatus;
@@ -77,6 +91,16 @@ export interface ROVConnectionHandle {
   telemetry: Record<string, TelemetryReading>;
   /** Recent firmware log lines, oldest first, capped. */
   logs: LogLine[];
+  /** ROV camera stream dimensions, or null while no camera has announced. */
+  camInfo: CamInfo | null;
+  /**
+   * Subscribe to the ROV camera's JPEG frames (one ArrayBuffer per frame).
+   * Returns the unsubscribe function. Frames bypass React state on purpose:
+   * at stream rate, setState would re-render the whole HUD 12+ times a
+   * second. The identity is stable across renders, so effects can depend
+   * on it safely.
+   */
+  subscribeVideoFrame: (listener: VideoFrameListener) => () => void;
   /** Send a named action, e.g. "forward". Edge-triggered, sent once. */
   sendCommand: (action: RovAction) => void;
   /** Send analog axes. Throttled internally; the final value always flushes. */
@@ -136,6 +160,11 @@ export function useROVConnection(token: string): ROVConnectionHandle {
   const [hasControl, setHasControl] = useState<boolean | null>(null);
   const [telemetry, setTelemetry] = useState<Record<string, TelemetryReading>>({});
   const [logs, setLogs] = useState<LogLine[]>([]);
+  const [camInfo, setCamInfo] = useState<CamInfo | null>(null);
+
+  // Current video frame listeners. A Set in a ref, not state: subscribing
+  // must not re-render, and frame delivery must not depend on render timing.
+  const frameListenersRef = useRef<Set<VideoFrameListener>>(new Set());
 
   // Refs so that callbacks can always access the latest WS handle
   // without needing to be re-created on every render.
@@ -311,6 +340,12 @@ export function useROVConnection(token: string): ROVConnectionHandle {
           setHasControl(msg.granted);
           break;
 
+        case "cam_info":
+          // The ROV camera announced its stream dimensions. Sent once after
+          // it registers; the relay replays it to users who join later.
+          setCamInfo({ width: msg.width, height: msg.height });
+          break;
+
         // Unknown types are ignored, never an error (protocol section 1).
       }
     },
@@ -329,6 +364,10 @@ export function useROVConnection(token: string): ROVConnectionHandle {
       process.env.NEXT_PUBLIC_WS_RELAY_URL ?? "ws://localhost:3001";
 
     const ws = new WebSocket(relayUrl);
+    // Video frames from the ROV camera arrive as binary messages on this
+    // same socket. ArrayBuffer (not the default Blob) so each frame can be
+    // handed to createImageBitmap without an extra async read.
+    ws.binaryType = "arraybuffer";
     wsRef.current = ws;
     setStatus("connecting");
 
@@ -356,6 +395,14 @@ export function useROVConnection(token: string): ROVConnectionHandle {
     // ── onmessage ───────────────────────────────────────────────────────────
     ws.onmessage = (event: MessageEvent) => {
       if (isStale()) return;
+
+      // Binary means video: one complete JPEG frame from the ROV camera.
+      // Delivered straight to subscribers (the canvas player), no parsing.
+      if (event.data instanceof ArrayBuffer) {
+        for (const listener of frameListenersRef.current) listener(event.data);
+        return;
+      }
+
       let msg: WSMessage;
       try {
         msg = JSON.parse(event.data as string);
@@ -381,9 +428,11 @@ export function useROVConnection(token: string): ROVConnectionHandle {
       stopPingTimer();
       stopAxesTimer();
       setLatencyMs(null);
-      // Without a relay link we know nothing about the sub or our role.
+      // Without a relay link we know nothing about the sub, the camera,
+      // or our role.
       setRovOnline(null);
       setHasControl(null);
+      setCamInfo(null);
 
       // If the close was intentional (user disconnect or fatal relay
       // rejection), don't reconnect. A fatal rejection already set status
@@ -492,6 +541,17 @@ export function useROVConnection(token: string): ROVConnectionHandle {
     [sendRaw]
   );
 
+  /**
+   * Register a video frame listener. Stable identity (no deps), so the
+   * canvas player's effect can list it as a dependency without churn.
+   */
+  const subscribeVideoFrame = useCallback((listener: VideoFrameListener) => {
+    frameListenersRef.current.add(listener);
+    return () => {
+      frameListenersRef.current.delete(listener);
+    };
+  }, []);
+
   const disconnect = useCallback(() => {
     // 1. Safety: send a stop command before closing
     sendRaw({ type: "command", action: "stop" });
@@ -520,6 +580,8 @@ export function useROVConnection(token: string): ROVConnectionHandle {
     hasControl,
     telemetry,
     logs,
+    camInfo,
+    subscribeVideoFrame,
     sendCommand,
     sendAxes,
     sendMotorLimit,

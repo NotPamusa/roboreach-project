@@ -10,6 +10,9 @@
  *     dropping them from spectators
  *   - Forward ping user to ROV and pong / telemetry / log ROV to users
  *     (the relay never answers pings itself: latency is end to end)
+ *   - Fan out video: each binary message from an ESP32-CAM ("rovCam") is one
+ *     JPEG frame, relayed as-is to the room's users (with per-viewer
+ *     backpressure, see registry.broadcastBinaryToUsers)
  *   - Keep rooms, pilot arbitration and ROV liveness in ROVRegistry
  *
  * Protocol spec: documentation/ws-communication/protocol.md
@@ -45,8 +48,8 @@ function rejectSocket(ws: WebSocket, code: string, message: string): void {
  * tell fatal problems (invalid_token: stop retrying) from transient ones.
  */
 async function handleRegister(ws: WebSocket, msg: RegisterMessage): Promise<void> {
-  if (msg.role !== 'user' && msg.role !== 'rov') {
-    rejectSocket(ws, 'invalid_role', 'Role must be "user" or "rov".');
+  if (msg.role !== 'user' && msg.role !== 'rov' && msg.role !== 'rovCam') {
+    rejectSocket(ws, 'invalid_role', 'Role must be "user", "rov" or "rovCam".');
     return;
   }
 
@@ -78,6 +81,8 @@ async function handleRegister(ws: WebSocket, msg: RegisterMessage): Promise<void
   ws.send(JSON.stringify({ type: 'registered' }));
   if (msg.role === 'rov') {
     registry.registerRov(ws, msg.token, rov.id);
+  } else if (msg.role === 'rovCam') {
+    registry.registerRovCam(ws, msg.token, rov.id);
   } else {
     registry.registerUser(ws, msg.token, rov.id);
   }
@@ -106,6 +111,19 @@ function routeMessage(ws: WebSocket, msg: WSMessage): void {
         break;
       // Unknown or out of place types are ignored, never an error (spec 1).
     }
+    return;
+  }
+
+  // JSON messages from the camera board. Its video frames are binary and
+  // never reach this function (see the message handler below); here it only
+  // sends cam_info once after registering, plus quiet heartbeats.
+  if (info.role === 'rovCam') {
+    registry.touchRovCam(info.token);
+    if (msg.type === 'cam_info') {
+      // Stored and forwarded: current users get it now, later ones on join.
+      registry.setCamInfo(info.token, msg);
+    }
+    // heartbeat is consumed here: its only job was the touchRovCam above.
     return;
   }
 
@@ -139,7 +157,19 @@ wss.on('connection', (ws: WebSocket, req: IncomingMessage) => {
   // 'close' fires right after, and the registry handles the cleanup there.
   ws.on('error', (e) => console.error('[relay] Socket error:', e.message));
 
-  ws.on('message', (data: string) => {
+  ws.on('message', (data, isBinary) => {
+    // Binary messages are video: one complete JPEG frame per message, sent
+    // only by registered rovCam sockets. Relayed as-is to the room's users,
+    // never parsed. Binary from anyone else is dropped.
+    if (isBinary) {
+      const info = registry.getInfo(ws);
+      if (info?.role === 'rovCam') {
+        registry.touchRovCam(info.token);
+        registry.broadcastBinaryToUsers(info.token, data as Buffer);
+      }
+      return;
+    }
+
     let msg: WSMessage;
     try {
       msg = JSON.parse(data.toString());
