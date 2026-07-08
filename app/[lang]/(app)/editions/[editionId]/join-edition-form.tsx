@@ -6,9 +6,9 @@
  * member view. RPC failures arrive as PostgREST errors carrying the
  * SQLSTATE raised by the function, which we map to translated messages.
  *
- * The code comparison in the database is bcrypt based and therefore case
- * sensitive: the input is trimmed but its case is never changed, and
- * mobile autocapitalization is disabled.
+ * The code comparison in the database is an exact, case sensitive match:
+ * the input is trimmed but its case is never changed, and mobile
+ * autocapitalization is disabled.
  */
 
 "use client";
@@ -27,6 +27,7 @@ interface JoinEditionFormProps {
     errorClosed: string;
     errorExpired: string;
     errorNotFound: string;
+    errorAlreadyInEdition: string;
     errorGeneric: string;
   };
 }
@@ -45,6 +46,7 @@ export function JoinEditionForm({ editionId, labels }: JoinEditionFormProps) {
     P0002: labels.errorExpired,
     P0003: labels.errorInvalidCode,
     P0006: labels.errorNotFound,
+    P0008: labels.errorAlreadyInEdition,
   };
 
   const handleSubmit = async (e: React.FormEvent) => {

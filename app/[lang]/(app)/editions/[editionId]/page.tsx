@@ -6,8 +6,13 @@
  *   - Not a member, edition open:   edition info plus a join panel where
  *     the student enters the code shared by the teacher (join_edition RPC).
  *   - Not a member, edition closed: a notice instead of the join panel.
- *   - Member: read only list of the edition's teams with member counts,
- *     plus a coming soon card for team join/create and team ROV setup.
+ *   - Not a member, but already in a DIFFERENT edition: a notice with a
+ *     link to their current edition, since students belong to one edition
+ *     at a time and must leave it before joining another.
+ *   - Member: the interactive teams section, where students join an
+ *     existing team or create their own. Each team links to its own page
+ *     (teams/[teamId]) with members and the team's ROVs. Student members
+ *     also get a "leave edition" action at the bottom.
  *
  * Edition metadata is public read under RLS, so non members can see the
  * header. The teams query is RLS scoped to edition members, so it is only
@@ -21,6 +26,8 @@ import { createClient } from "@/lib/supabase/server";
 import { SectionLabel } from "@/components/section-label";
 import { Chip } from "@/components/chip";
 import { JoinEditionForm } from "./join-edition-form";
+import { TeamsSection } from "./teams-section";
+import { LeaveEditionButton } from "./leave-edition-button";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -51,8 +58,9 @@ export default async function EditionDetailPage({
   // The proxy already guards this route, this is just a safety net.
   if (!user) redirect(`/${lang}/login`);
 
-  // Edition, membership of this edition, the user's team ids, and the
-  // user's role (to offer the manage page to staff), fetched in parallel.
+  // Edition, ALL the user's edition memberships (with names, to point at
+  // their current edition when it is a different one), the user's team
+  // ids, and the user's role, fetched in parallel.
   const [editionRes, membershipRes, myTeamsRes, profileRes] =
     await Promise.all([
       supabase
@@ -62,10 +70,8 @@ export default async function EditionDetailPage({
         .maybeSingle(),
       supabase
         .from("edition_members")
-        .select("edition_id")
-        .eq("user_id", user.id)
-        .eq("edition_id", editionId)
-        .maybeSingle(),
+        .select("edition_id, editions(name)")
+        .eq("user_id", user.id),
       supabase.from("team_members").select("team_id").eq("user_id", user.id),
       supabase
         .from("profiles")
@@ -77,7 +83,17 @@ export default async function EditionDetailPage({
   const edition = editionRes.data;
   if (!edition) notFound();
 
-  const isMember = membershipRes.data !== null;
+  // PostgREST returns the to-one editions embed as an object.
+  const memberships = (membershipRes.data ?? []) as unknown as {
+    edition_id: string;
+    editions: { name: string } | null;
+  }[];
+
+  const isMember = memberships.some((row) => row.edition_id === editionId);
+  // Students hold one edition at most, so the first other row is theirs.
+  const otherEdition =
+    memberships.find((row) => row.edition_id !== editionId) ?? null;
+
   const role = profileRes.data?.role;
   const isStaff = role === "teacher" || role === "admin";
   const myTeamIds = new Set(
@@ -96,13 +112,9 @@ export default async function EditionDetailPage({
     teams = (data ?? []) as TeamListRow[];
   }
 
-  // First app string with interpolation: pick the singular or plural key
-  // and substitute the count inline (no i18n helper exists yet).
-  const memberCountLabel = (count: number) =>
-    (count === 1
-      ? dict.editions.memberCountOne
-      : dict.editions.memberCountOther
-    ).replace("{count}", String(count));
+  // The user's team within THIS edition. Students hold a single team
+  // (database enforced since migration 007), so the first match wins.
+  const myTeamId = teams.find((team) => myTeamIds.has(team.id))?.id ?? null;
 
   return (
     <div className="flex flex-col flex-1 w-full max-w-5xl mx-auto px-6 py-10 gap-6">
@@ -153,6 +165,23 @@ export default async function EditionDetailPage({
               <p className="text-[12px] text-d-text-muted leading-relaxed">
                 {dict.editions.closedNotice}
               </p>
+            ) : !isStaff && otherEdition ? (
+              /* Student already in a different edition: no join form.
+                 They must leave their current edition first. */
+              <div className="flex flex-col items-start gap-3">
+                <p className="text-[12px] text-d-text-muted leading-relaxed">
+                  {dict.editions.alreadyInOtherNotice.replace(
+                    "{name}",
+                    otherEdition.editions?.name ?? "?"
+                  )}
+                </p>
+                <Link
+                  href={`/${lang}/editions/${otherEdition.edition_id}`}
+                  className="text-[11px] font-medium px-3 py-1.5 rounded border border-d-blue-bright text-d-blue-bright hover:bg-[rgba(26,110,181,0.15)] transition-colors"
+                >
+                  {dict.editions.goToMyEditionBtn}
+                </Link>
+              </div>
             ) : (
               <div className="flex flex-col gap-4">
                 <p className="text-[12px] text-d-text-muted leading-relaxed">
@@ -168,6 +197,7 @@ export default async function EditionDetailPage({
                     errorClosed: dict.editions.errorClosed,
                     errorExpired: dict.editions.errorExpired,
                     errorNotFound: dict.editions.errorNotFound,
+                    errorAlreadyInEdition: dict.editions.errorAlreadyInEdition,
                     errorGeneric: dict.editions.errorGeneric,
                   }}
                 />
@@ -176,66 +206,73 @@ export default async function EditionDetailPage({
           </div>
         </section>
       ) : (
-        /* ── Member: read only teams list plus coming soon ───────────── */
-        <section className="flex flex-col gap-4">
-          <div>
-            <SectionLabel className="mb-2">
-              {dict.editions.detailTeamsTitle}
-            </SectionLabel>
-            <div
-              className="rounded-lg p-5"
-              style={{
-                background: "var(--d-card)",
-                border: "0.5px solid var(--d-border)",
-              }}
-            >
-              {teams.length === 0 ? (
-                <p className="text-[12px] text-d-text-muted">
-                  {dict.editions.teamsEmpty}
-                </p>
-              ) : (
-                <div className="flex flex-col">
-                  {teams.map((team, i) => (
-                    <div
-                      key={team.id}
-                      className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0"
-                      style={
-                        i > 0
-                          ? { borderTop: "0.5px solid var(--d-border)" }
-                          : undefined
-                      }
-                    >
-                      <span className="text-[13px] font-medium text-d-text truncate">
-                        {team.name}
-                      </span>
-                      {myTeamIds.has(team.id) && (
-                        <Chip variant="blue">
-                          {dict.editions.yourTeamChip}
-                        </Chip>
-                      )}
-                      <span className="ml-auto text-[11px] text-d-text-muted shrink-0">
-                        {memberCountLabel(team.team_members?.[0]?.count ?? 0)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Team join/create and team ROV setup arrive in a later task */}
-          <div
-            className="rounded-lg p-5"
-            style={{
-              background: "var(--d-card)",
-              border: "0.5px solid var(--d-border)",
+        /* ── Member: interactive teams section ───────────────────────── */
+        <>
+          <TeamsSection
+            editionId={edition.id}
+            lang={lang}
+            userId={user.id}
+            teams={teams.map((team) => ({
+              id: team.id,
+              name: team.name,
+              memberCount: team.team_members?.[0]?.count ?? 0,
+            }))}
+            myTeamId={myTeamId}
+            labels={{
+              teamsTitle: dict.editions.detailTeamsTitle,
+              teamsEmpty: dict.editions.teamsEmpty,
+              yourTeamChip: dict.editions.yourTeamChip,
+              memberCountOne: dict.editions.memberCountOne,
+              memberCountOther: dict.editions.memberCountOther,
+              joinTeamBtn: dict.editions.joinTeamBtn,
+              joiningTeam: dict.editions.joiningTeam,
+              viewTeamBtn: dict.editions.viewTeamBtn,
+              noTeamHint: dict.editions.noTeamHint,
+              inTeamHint: dict.editions.inTeamHint,
+              createTeamTitle: dict.editions.createTeamTitle,
+              teamNamePlaceholder: dict.editions.teamNamePlaceholder,
+              createTeamBtn: dict.editions.createTeamBtn,
+              creatingTeam: dict.editions.creatingTeam,
+              errorAlreadyInTeam: dict.editions.errorAlreadyInTeam,
+              errorGeneric: dict.editions.errorGeneric,
             }}
-          >
-            <p className="text-[12px] text-d-text-muted leading-relaxed">
-              {dict.editions.detailComingSoon}
-            </p>
-          </div>
-        </section>
+          />
+
+          {/* ── Leave edition, students only ─────────────────────────────
+                 Staff are rarely members and manage editions elsewhere.
+                 A database trigger removes the student from their team in
+                 this edition when the membership row is deleted. */}
+          {!isStaff && (
+            <section>
+              <SectionLabel className="mb-2">
+                {dict.editions.leaveTitle}
+              </SectionLabel>
+              <div
+                className="rounded-lg p-5 flex flex-col gap-3"
+                style={{
+                  background: "var(--d-card)",
+                  border: "0.5px solid var(--d-border)",
+                }}
+              >
+                <p className="text-[12px] text-d-text-muted leading-relaxed">
+                  {dict.editions.leaveHint}
+                </p>
+                <LeaveEditionButton
+                  editionId={edition.id}
+                  lang={lang}
+                  userId={user.id}
+                  labels={{
+                    leaveBtn: dict.editions.leaveBtn,
+                    leaving: dict.editions.leaving,
+                    confirmBtn: dict.teaching.confirmBtn,
+                    cancelBtn: dict.teaching.cancelBtn,
+                    errorGeneric: dict.editions.errorGeneric,
+                  }}
+                />
+              </div>
+            </section>
+          )}
+        </>
       )}
     </div>
   );

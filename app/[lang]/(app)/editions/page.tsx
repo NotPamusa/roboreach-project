@@ -14,6 +14,7 @@
  * unauthenticated visitors to /login.
  */
 
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getDictionary, hasLocale } from "../../dictionaries";
 import { createClient } from "@/lib/supabase/server";
@@ -42,8 +43,9 @@ export default async function EditionsPage({
   // The proxy already guards this route, this is just a safety net.
   if (!user) redirect(`/${lang}/login`);
 
-  // All editions plus the user's own memberships, fetched in parallel.
-  const [editionsRes, membershipRes] = await Promise.all([
+  // All editions, the user's own memberships (with the edition name for
+  // the "your edition" banner), and their role, fetched in parallel.
+  const [editionsRes, membershipRes, profileRes] = await Promise.all([
     supabase
       .from("editions")
       .select("id, name, year, location, finished, closed")
@@ -51,13 +53,29 @@ export default async function EditionsPage({
       .order("created_at", { ascending: false }),
     supabase
       .from("edition_members")
-      .select("edition_id")
+      .select("edition_id, editions(name)")
       .eq("user_id", user.id),
+    supabase
+      .from("profiles")
+      .select("role")
+      .eq("user_id", user.id)
+      .single(),
   ]);
 
-  const joinedIds = new Set(
-    (membershipRes.data ?? []).map((row) => row.edition_id)
-  );
+  // PostgREST returns the to-one editions embed as an object.
+  const memberships = (membershipRes.data ?? []) as unknown as {
+    edition_id: string;
+    editions: { name: string } | null;
+  }[];
+
+  const joinedIds = new Set(memberships.map((row) => row.edition_id));
+
+  // Students belong to one edition at most. When they have one, a banner
+  // pins it at the top and explains they must leave it to switch. Staff
+  // browse freely, so no banner for them.
+  const isStaff =
+    profileRes.data?.role === "teacher" || profileRes.data?.role === "admin";
+  const myEdition = !isStaff ? memberships[0] ?? null : null;
 
   const rows: EditionListItem[] = (editionsRes.data ?? []).map((edition) => ({
     id: edition.id,
@@ -85,6 +103,33 @@ export default async function EditionsPage({
           {dict.editions.subtitle}
         </h1>
       </header>
+
+      {/* ── Your edition banner, students with a membership only ─────── */}
+      {myEdition && (
+        <section
+          className="rounded-lg p-5 flex flex-wrap items-center gap-3"
+          style={{
+            background: "var(--d-card)",
+            border: "0.5px solid var(--d-border-bright)",
+          }}
+        >
+          <div className="flex-1 min-w-[200px]">
+            <SectionLabel>{dict.editions.currentEditionLabel}</SectionLabel>
+            <p className="text-[13px] font-medium text-d-text mt-1">
+              {myEdition.editions?.name ?? "?"}
+            </p>
+            <p className="text-[10px] text-d-text-dim mt-1">
+              {dict.editions.switchHint}
+            </p>
+          </div>
+          <Link
+            href={`/${lang}/editions/${myEdition.edition_id}`}
+            className="px-4 py-2 rounded-md bg-d-blue hover:bg-[#182a42] border border-d-blue-bright text-[#e0f0ff] hover:text-d-text text-sm font-medium transition-colors"
+          >
+            {dict.editions.openEditionBtn}
+          </Link>
+        </section>
+      )}
 
       <EditionsList
         lang={lang}

@@ -26,6 +26,8 @@ interface NavbarProps {
       home: string;
       admin: string;
       editions: string;
+      myEdition: string;
+      myTeam: string;
       myRovs: string;
       teaching: string;
     };
@@ -72,6 +74,44 @@ export default async function Navbar({ lang, dict }: NavbarProps) {
   const username = profile?.username ?? "";
   const initials = deriveInitials(username);
 
+  // Students belong to at most one edition and one team (enforced by the
+  // database since migration 007), so the navbar can point "My edition"
+  // and "My team" at a single unambiguous destination. Staff keep the
+  // plain "Editions" browse link instead, since they moderate many.
+  let myEditionId: string | null = null;
+  let myTeamHref: string | null = null;
+  if (user && !isStaff) {
+    const [editionRes, teamRes] = await Promise.all([
+      supabase
+        .from("edition_members")
+        .select("edition_id")
+        .eq("user_id", user.id)
+        .limit(1)
+        .maybeSingle(),
+      supabase
+        .from("team_members")
+        .select("team_id, teams(edition_id)")
+        .eq("user_id", user.id)
+        .limit(1)
+        .maybeSingle(),
+    ]);
+
+    myEditionId = editionRes.data?.edition_id ?? null;
+
+    // The teams embed through the team_id FK is a to-one object.
+    const teamRow = teamRes.data as
+      | { team_id: string; teams: { edition_id: string } | null }
+      | null;
+    if (teamRow?.teams) {
+      myTeamHref = `/${lang}/editions/${teamRow.teams.edition_id}/teams/${teamRow.team_id}`;
+    }
+  }
+
+  // No edition yet: "My edition" falls back to the browse page.
+  const myEditionHref = myEditionId
+    ? `/${lang}/editions/${myEditionId}`
+    : `/${lang}/editions`;
+
   return (
     /*
      * Fixed 44px height to match the design system.
@@ -104,8 +144,30 @@ export default async function Navbar({ lang, dict }: NavbarProps) {
         {/* Home — always visible */}
         <NavItem href={`/${lang}/home`} label={dict.nav.home} />
 
-        {/* Editions — browse and join workshops */}
-        <NavItem href={`/${lang}/editions`} label={dict.nav.editions} />
+        {isStaff ? (
+          /* Staff moderate many editions, so they browse the full list */
+          <NavItem href={`/${lang}/editions`} label={dict.nav.editions} />
+        ) : (
+          <>
+            {/* My edition — the student's single edition, or the browse
+                page when they have none yet. The active state is muted
+                on the nested team page so "My team" highlights instead. */}
+            <NavItem
+              href={myEditionHref}
+              label={dict.nav.myEdition}
+              activeExcept={
+                myEditionId ? `${myEditionHref}/teams` : undefined
+              }
+            />
+
+            {/* My team — the student's team page, or an explanatory
+                page (/my-team) when they are not in a team yet. */}
+            <NavItem
+              href={myTeamHref ?? `/${lang}/my-team`}
+              label={dict.nav.myTeam}
+            />
+          </>
+        )}
 
         {/* My ROVs — the user's personal ROV instances */}
         <NavItem href={`/${lang}/my-rovs`} label={dict.nav.myRovs} />

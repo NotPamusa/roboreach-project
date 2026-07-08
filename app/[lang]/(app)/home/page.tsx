@@ -25,6 +25,8 @@ import { getDictionary, hasLocale } from "../../dictionaries";
 import { createClient } from "@/lib/supabase/server";
 import { SectionLabel } from "@/components/section-label";
 import { StatusChip } from "@/components/status-chip";
+import { RovStatusChip } from "@/components/rov-status-chip";
+import { RovStatusDot } from "@/components/rov-status-dot";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -195,13 +197,11 @@ export default async function HomePage({
                       {dict.home.teamRovLabel} · {team.name}
                     </div>
                   </div>
-                  <StatusChip
-                    online={rov.online}
-                    label={
-                      rov.online
-                        ? dict.home.statusOnline
-                        : dict.home.statusOffline
-                    }
+                  <RovStatusChip
+                    rovId={rov.id}
+                    initialOnline={rov.online}
+                    onlineLabel={dict.home.statusOnline}
+                    offlineLabel={dict.home.statusOffline}
                   />
                   <Link
                     href={`/${lang}/pilot/${rov.id}`}
@@ -349,15 +349,8 @@ export default async function HomePage({
                 key={rov.id}
                 className="flex items-center gap-2 py-1.5"
               >
-                {/* Tiny status dot, green when online, red when offline. */}
-                <span
-                  className="w-1.5 h-1.5 rounded-full shrink-0"
-                  style={{
-                    background: rov.online
-                      ? "var(--d-green-bright)"
-                      : "var(--d-red-bright)",
-                  }}
-                />
+                {/* Real-time status dot, green when online, red when offline. */}
+                <RovStatusDot rovId={rov.id} initialOnline={rov.online} className="shrink-0" />
                 <span className="text-[13px] font-medium text-d-text truncate">
                   {rov.name}
                 </span>

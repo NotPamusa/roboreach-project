@@ -14,9 +14,16 @@ import { usePathname } from "next/navigation";
 interface NavItemProps {
   href: string;
   label: string;
+  /**
+   * Optional path prefix that suppresses the active state even when the
+   * current path starts with `href`. Used by "My edition" so it does not
+   * stay highlighted while the user is on the nested team page, where
+   * "My team" is the item that should light up instead.
+   */
+  activeExcept?: string;
 }
 
-export default function NavItem({ href, label }: NavItemProps) {
+export default function NavItem({ href, label, activeExcept }: NavItemProps) {
   const pathname = usePathname();
 
   /*
@@ -24,7 +31,9 @@ export default function NavItem({ href, label }: NavItemProps) {
    * This means `/ca/home` is active when on any sub-page of home.
    * We strip the trailing slash before comparing to be safe.
    */
-  const isActive = pathname === href || pathname.startsWith(href + "/");
+  const isActive =
+    (pathname === href || pathname.startsWith(href + "/")) &&
+    !(activeExcept && pathname.startsWith(activeExcept));
 
   return (
     <Link
