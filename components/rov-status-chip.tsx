@@ -39,7 +39,7 @@ export function RovStatusChip({
           table: "rovs",
           filter: `id=eq.${rovId}`,
         },
-        (payload: any) => {
+        (payload: { new: { online?: boolean } | null }) => {
           if (payload.new && typeof payload.new.online === "boolean") {
             setOnline(payload.new.online);
           }

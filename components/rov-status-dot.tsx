@@ -39,7 +39,7 @@ export function RovStatusDot({
           table: "rovs",
           filter: `id=eq.${rovId}`,
         },
-        (payload: any) => {
+        (payload: { new: { online?: boolean } | null }) => {
           console.log(`[Realtime] Received UPDATE payload for ROV ${rovId}:`, payload);
           if (payload.new && typeof payload.new.online === "boolean") {
             setOnline(payload.new.online);

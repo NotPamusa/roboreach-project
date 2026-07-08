@@ -5,6 +5,19 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
 import { Eye, EyeOff, RefreshCw, Trash2, ArrowLeft } from "lucide-react";
+import type { Dictionary } from "../../../../dictionaries";
+
+/** The ROV row fields this form reads, as returned by the settings page query. */
+interface Rov {
+  id: string;
+  name: string;
+  token: string;
+  online: boolean;
+  locked: boolean;
+  last_alive: string | null;
+  locked_at: string | null;
+  created_at: string | null;
+}
 
 export function SettingsForm({
   rov,
@@ -12,9 +25,9 @@ export function SettingsForm({
   dict,
   backHref,
 }: {
-  rov: any;
+  rov: Rov;
   lang: string;
-  dict: any;
+  dict: Dictionary;
   /** Where the back arrow and the post-delete redirect return to. The
    *  server resolves this from the ?from param (the page the user came
    *  from), falling back to the personal my-rovs list. */
@@ -43,7 +56,7 @@ export function SettingsForm({
           table: "rovs",
           filter: `id=eq.${rov.id}`,
         },
-        (payload: any) => {
+        (payload: { new: { online?: boolean } | null }) => {
           if (payload.new && typeof payload.new.online === "boolean") {
             setOnline(payload.new.online);
           }
@@ -69,8 +82,8 @@ export function SettingsForm({
 
       if (error) throw error;
       router.refresh();
-    } catch (err: any) {
-      setError(err.message || "Failed to save name");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to save name");
     } finally {
       setSavingName(false);
     }
@@ -92,8 +105,8 @@ export function SettingsForm({
       setToken(data);
       setShowToken(true);
       router.refresh();
-    } catch (err: any) {
-      setError(err.message || "Failed to rotate token");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to rotate token");
     } finally {
       setRotatingToken(false);
     }
@@ -113,10 +126,12 @@ export function SettingsForm({
         .eq("id", rov.id);
 
       if (error) throw error;
-      router.push(`/${lang}/my-rovs`);
+      // Return the user to wherever they opened the settings from (resolved
+      // by the server from the ?from param), falling back to the my-rovs list.
+      router.push(backHref);
       router.refresh();
-    } catch (err: any) {
-      setError(err.message || "Failed to delete ROV");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to delete ROV");
       setDeleting(false);
     }
   };
@@ -135,7 +150,7 @@ export function SettingsForm({
       {/* Header */}
       <div className="flex items-center gap-4">
         <Link
-          href={`/${lang}/my-rovs`}
+          href={backHref}
           className="p-2 rounded-md border border-d-border text-d-text-muted hover:text-d-text hover:border-d-border-bright transition-all"
         >
           <ArrowLeft className="w-4 h-4" />

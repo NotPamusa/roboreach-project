@@ -24,7 +24,6 @@ import { notFound, redirect } from "next/navigation";
 import { getDictionary, hasLocale } from "../../dictionaries";
 import { createClient } from "@/lib/supabase/server";
 import { SectionLabel } from "@/components/section-label";
-import { StatusChip } from "@/components/status-chip";
 import { RovStatusChip } from "@/components/rov-status-chip";
 import { RovStatusDot } from "@/components/rov-status-dot";
 

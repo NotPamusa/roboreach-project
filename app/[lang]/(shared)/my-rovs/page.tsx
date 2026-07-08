@@ -31,7 +31,7 @@ export default async function MyRovsPage({
 
   const { data: { user } } = await supabase.auth.getUser();
 
-  let rovs: any[] = [];
+  let rovs: { id: string; name: string; online: boolean }[] = [];
   if (user) {
     const { data } = await supabase
       .from("rovs")
