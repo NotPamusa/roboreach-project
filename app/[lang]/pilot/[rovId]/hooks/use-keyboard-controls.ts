@@ -81,9 +81,14 @@ export function useKeyboardControls({
   const activeAction = useRef<DefaultAction | null>(null);
 
   // Keep a stable ref to onAction so the listeners don't need to be
-  // re-attached every time the parent re-renders.
+  // re-attached every time the parent re-renders. The ref is refreshed in
+  // its own effect (not during render) so the rules of hooks are respected;
+  // onActionRef.current is only read inside the key event handlers, which
+  // fire well after this effect has pointed it at the latest callback.
   const onActionRef = useRef(onAction);
-  onActionRef.current = onAction;
+  useEffect(() => {
+    onActionRef.current = onAction;
+  });
 
   useEffect(() => {
     if (!enabled) return;

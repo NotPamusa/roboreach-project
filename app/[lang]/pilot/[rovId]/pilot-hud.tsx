@@ -9,7 +9,7 @@
  *     └─ PilotHUD  (Client Component — this file)
  *           ├─ HudHeader          — ROV name, link indicators, latency, disconnect
  *           ├─ FeedArea           — feed + camera strip + map + telemetry overlays
- *           └─ ControlsSection    — directional buttons + stop + motor indicators
+ *           └─ ControlsSection    — directional buttons + stop + motor calibration sliders
  *
  * Wire protocol: documentation/ws-communication/protocol.md. The HUD talks to
  * the relay through useROVConnection and shows two honest link indicators:
@@ -25,9 +25,10 @@
 
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { DefaultAction, RovAction } from "@/relay/types";
+import type { Dictionary } from "../../dictionaries";
 import { CAMERAS, type CameraId, whepUrlFor } from "@/lib/video/cameras";
 import { WhepPlayer, type StreamStatus } from "@/components/video/whep-player";
 import { MjpegCanvas } from "@/components/video/mjpeg-canvas";
@@ -52,52 +53,26 @@ interface Rov {
 interface PilotHUDProps {
   rov: Rov;
   lang: string;
-  dict: any; // Full dictionary; only dict.pilot.* keys are used here
+  dict: Dictionary; // Full dictionary; only dict.pilot.* keys are used here
 }
 
 // Camera definitions (ids, labels and MediaMTX paths) live in
 // lib/video/cameras.ts so the player and the HUD share one list.
 
-// ─── Motor thrust display ─────────────────────────────────────────────────────
+// ─── Motor thrust calibration ─────────────────────────────────────────────────
 
-type MotorThrust = { A: number; B: number; C: number };
+/** Motor ids known to the default firmware. */
+type MotorId = "A" | "B" | "C";
 
-/**
- * Per-motor calibration caps, all 1.0 until a calibration UI exists.
- * When that UI arrives it will own this as state and also call
- * sendMotorLimit(), and the bars below will keep working unchanged.
- */
-const DEFAULT_MOTOR_LIMITS: MotorThrust = { A: 1, B: 1, C: 1 };
+/** Per-motor maximum-thrust caps (0 to 1), one entry per motor. */
+type MotorLimits = Record<MotorId, number>;
 
 /**
- * Map the currently sent action to per-motor display magnitudes (0 to 1).
- *
- * Per protocol.md section 4.1 the motor bars reflect what the browser itself
- * is currently sending, computed locally. Telemetry never drives them, so
- * they keep working even if the ROV reports nothing.
- *
- * Layout assumed by the default firmware: A and B are the left and right
- * horizontal thrusters, C is the vertical one. Custom actions (rebound
- * buttons sending strings only the student's firmware understands) map to
- * zero because the browser cannot know their motor meaning.
+ * Initial calibration caps: every motor at full power (1.0), the protocol
+ * default (section 3.3). The pilot lowers a motor here to balance a sub that
+ * swerves because one thruster is stronger than another.
  */
-function actionToMotors(action: RovAction | null): MotorThrust {
-  switch (action) {
-    case "forward":
-    case "backward":
-      return { A: 1, B: 1, C: 0 };
-    case "left":
-      return { A: 0, B: 1, C: 0 };
-    case "right":
-      return { A: 1, B: 0, C: 0 };
-    case "up":
-    case "down":
-      return { A: 0, B: 0, C: 1 };
-    default:
-      // "stop", null, or any custom action the browser can't interpret
-      return { A: 0, B: 0, C: 0 };
-  }
-}
+const DEFAULT_MOTOR_LIMITS: MotorLimits = { A: 1, B: 1, C: 1 };
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
@@ -191,7 +166,7 @@ function HudHeader({
   latencyMs: number | null;
   rovOnline: boolean | null;
   isSpectator: boolean;
-  dict: any;
+  dict: Dictionary;
   onDisconnect: () => void;
 }) {
   // RELAY: the state of our own socket to the relay server.
@@ -360,7 +335,7 @@ function TelemetryPanel({
 }: {
   telemetry: Record<string, TelemetryReading>;
   logs: LogLine[];
-  dict: any;
+  dict: Dictionary;
 }) {
   const names = Object.keys(telemetry).sort();
   const recentLogs = logs.slice(-5);
@@ -498,7 +473,7 @@ function FeedArea({
   subscribeVideoFrame: (listener: VideoFrameListener) => () => void;
   /** Fatal connection error to display over the feed, or null. */
   errorText: string | null;
-  dict: any;
+  dict: Dictionary;
 }) {
   const activeCam = CAMERAS.find((c) => c.id === activeCamera)!;
 
@@ -804,47 +779,205 @@ function FeedArea({
   );
 }
 
+/** Round a 0–1 value to whole-percent steps and clamp to the valid range. */
+function clampLimit(value: number): number {
+  return Math.round(Math.min(1, Math.max(0, value)) * 100) / 100;
+}
+
 /**
- * Motor thrust bar. Shows the commanded magnitude the browser is currently
- * sending, computed locally by actionToMotors (protocol section 4.1 —
- * telemetry never drives these).
+ * Interactive motor calibration slider. The fill level is the motor's maximum
+ * thrust cap (0 to 1), NOT a live readout of what is being commanded: it stays
+ * put no matter which direction buttons are pressed, and only moves when the
+ * pilot drags it. Each change calls onChange, which sends a `motor_limit`
+ * message (protocol section 3.3).
+ *
+ * Built as a custom pointer + keyboard slider rather than a native range input
+ * so it matches the deep-sea instrument look. Arrow / Home / End keys adjust it
+ * and are kept from bubbling to the window-level driving keys, so WASD still
+ * flies the ROV while a slider is focused.
  */
-function MotorBar({ label, thrust }: { label: string; thrust: number }) {
-  // thrust 0–1, clamped
-  const pct = Math.min(1, Math.max(0, thrust));
+function MotorSlider({
+  motorId,
+  label,
+  limit,
+  onChange,
+  disabled,
+}: {
+  motorId: MotorId;
+  label: string;
+  limit: number;
+  onChange: (motor: MotorId, limit: number) => void;
+  disabled: boolean;
+}) {
+  const trackRef = useRef<HTMLDivElement>(null);
+  // State (not a ref) so the fill/handle can drop their transitions while a
+  // drag is in flight and pick them back up when it ends.
+  const [dragging, setDragging] = useState(false);
+  const pct = Math.min(1, Math.max(0, limit));
+
+  // Map a pointer's horizontal position to a 0–1 value along the track.
+  const valueFromClientX = useCallback((clientX: number): number => {
+    const el = trackRef.current;
+    if (!el) return 0;
+    const rect = el.getBoundingClientRect();
+    return clampLimit((clientX - rect.left) / rect.width);
+  }, []);
+
+  // Commit a new value only when it actually differs, so a drag that stays
+  // within one percent step doesn't spam identical motor_limit messages.
+  const commit = useCallback(
+    (value: number) => {
+      if (value !== limit) onChange(motorId, value);
+    },
+    [limit, motorId, onChange]
+  );
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (disabled) return;
+    e.preventDefault();
+    // Capture so the drag keeps tracking even if the pointer leaves the track.
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setDragging(true);
+    commit(valueFromClientX(e.clientX));
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragging) return;
+    commit(valueFromClientX(e.clientX));
+  };
+
+  const endDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragging) return;
+    setDragging(false);
+    e.currentTarget.releasePointerCapture?.(e.pointerId);
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (disabled) return;
+    const step = e.shiftKey ? 0.1 : 0.05;
+    let next: number;
+    switch (e.key) {
+      case "ArrowRight":
+      case "ArrowUp":
+        next = limit + step;
+        break;
+      case "ArrowLeft":
+      case "ArrowDown":
+        next = limit - step;
+        break;
+      case "Home":
+        next = 0;
+        break;
+      case "End":
+        next = 1;
+        break;
+      default:
+        // Any other key (e.g. WASD) is left to bubble to the driving controls.
+        return;
+    }
+    // Stop the arrow keys from also reaching the window-level driving handler.
+    e.preventDefault();
+    e.stopPropagation();
+    commit(clampLimit(next));
+  };
+
+  const valuePct = Math.round(pct * 100);
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+      {/* Label + current cap readout */}
       <div
         style={{
-          fontSize: 9,
-          letterSpacing: "0.1em",
-          textTransform: "uppercase",
-          color: "var(--d-text-dim)",
-          fontWeight: 500,
+          display: "flex",
+          alignItems: "baseline",
+          justifyContent: "space-between",
         }}
       >
-        {label}
+        <span
+          style={{
+            fontSize: 9,
+            letterSpacing: "0.1em",
+            textTransform: "uppercase",
+            color: "var(--d-text-dim)",
+            fontWeight: 500,
+          }}
+        >
+          {label}
+        </span>
+        <span
+          style={{
+            fontFamily: "var(--font-mono, monospace)",
+            fontSize: 10,
+            color: "var(--d-text-muted)",
+          }}
+        >
+          {valuePct}%
+        </span>
       </div>
+
+      {/* Draggable track. role="slider" plus the aria-value* trio makes it a
+          proper slider for assistive tech and keyboard users. */}
       <div
-        style={{
-          height: 4,
-          background: "var(--d-border)",
-          borderRadius: 2,
-          overflow: "hidden",
-        }}
-        role="meter"
-        aria-label={`${label} thrust ${Math.round(pct * 100)}%`}
-        aria-valuenow={Math.round(pct * 100)}
+        ref={trackRef}
+        role="slider"
+        tabIndex={disabled ? -1 : 0}
+        aria-label={label}
+        aria-valuenow={valuePct}
         aria-valuemin={0}
         aria-valuemax={100}
+        aria-valuetext={`${valuePct}%`}
+        aria-disabled={disabled}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
+        onKeyDown={handleKeyDown}
+        style={{
+          position: "relative",
+          height: 10,
+          display: "flex",
+          alignItems: "center",
+          cursor: disabled ? "default" : "pointer",
+          touchAction: "none", // let us own the drag on touch, no page scroll
+          outline: "none",
+        }}
       >
+        {/* Track groove */}
         <div
           style={{
-            height: "100%",
-            width: `${pct * 100}%`,
-            background: pct > 0.7 ? "var(--d-green-bright)" : "var(--d-blue)",
+            width: "100%",
+            height: 4,
+            background: "var(--d-border)",
             borderRadius: 2,
-            transition: "width 0.12s ease",
+            overflow: "hidden",
+          }}
+        >
+          {/* Filled portion up to the cap */}
+          <div
+            style={{
+              height: "100%",
+              width: `${pct * 100}%`,
+              background: pct > 0.7 ? "var(--d-green-bright)" : "var(--d-blue)",
+              borderRadius: 2,
+              transition: dragging ? "none" : "width 0.12s ease",
+            }}
+          />
+        </div>
+
+        {/* Draggable handle, centred on the fill edge */}
+        <div
+          aria-hidden="true"
+          style={{
+            position: "absolute",
+            left: `${pct * 100}%`,
+            transform: "translateX(-50%)",
+            width: 10,
+            height: 10,
+            borderRadius: "50%",
+            background: pct > 0.7 ? "var(--d-green-bright)" : "var(--d-blue-bright)",
+            border: "0.5px solid var(--d-bg)",
+            boxShadow: "0 0 4px rgba(0,0,0,0.5)",
+            transition: dragging ? "none" : "left 0.12s ease",
           }}
         />
       </div>
@@ -951,28 +1084,36 @@ function ControlButton({
 }
 
 /**
- * The full controls section: directional pad, motor bars, stop button.
+ * The full controls section: directional pad, motor calibration sliders,
+ * stop button.
  *
  * Layout (mirrors the HUD diagram):
- *   [LEFT]  [FWD ]  [RIGHT]    [motorA bar]   [STOP]   [UP  ]
- *           [BACK]             [motorB bar]            [DOWN ]
- *                              [motorC bar]
+ *   [LEFT]  [FWD ]  [RIGHT]    [motorA slider]   [STOP]   [UP  ]
+ *           [BACK]             [motorB slider]            [DOWN ]
+ *                              [motorC slider]
  */
 function ControlsSection({
   activeAction,
   onStart,
   onStop,
-  motors,
+  motorLimits,
+  onMotorLimitChange,
+  disabled,
   hint,
   dict,
 }: {
   activeAction: RovAction | null;
   onStart: (action: DefaultAction) => void;
   onStop: () => void;
-  motors: MotorThrust;
+  /** Current max-thrust cap per motor (0 to 1), drives the slider fills. */
+  motorLimits: MotorLimits;
+  /** Called when a slider moves; sends the motor_limit message. */
+  onMotorLimitChange: (motor: MotorId, limit: number) => void;
+  /** True while spectating: sliders are shown but inert. */
+  disabled: boolean;
   /** Right-aligned hint text (keyboard map, or the spectator explanation). */
   hint: string;
-  dict: any;
+  dict: Dictionary;
 }) {
   return (
     <section
@@ -1057,20 +1198,50 @@ function ControlsSection({
         />
       </div>
 
-      {/* ── Motor thrust bars ─────────────────────────────────────────────── */}
+      {/* ── Motor calibration sliders ─────────────────────────────────────── */}
       <div
         style={{
           flex: 1,
           display: "flex",
           flexDirection: "column",
-          gap: 8,
-          minWidth: 80,
-          maxWidth: 180,
+          gap: 6,
+          minWidth: 110,
+          maxWidth: 200,
         }}
       >
-        <MotorBar label={dict.pilot.motorA} thrust={motors.A} />
-        <MotorBar label={dict.pilot.motorB} thrust={motors.B} />
-        <MotorBar label={dict.pilot.motorC} thrust={motors.C} />
+        {/* Group label: these are max-thrust caps, not a live thrust readout */}
+        <div
+          style={{
+            fontSize: 9,
+            fontWeight: 500,
+            letterSpacing: "0.12em",
+            textTransform: "uppercase",
+            color: "var(--d-text-dim)",
+          }}
+        >
+          {dict.pilot.maxThrust}
+        </div>
+        <MotorSlider
+          motorId="A"
+          label={dict.pilot.motorA}
+          limit={motorLimits.A}
+          onChange={onMotorLimitChange}
+          disabled={disabled}
+        />
+        <MotorSlider
+          motorId="B"
+          label={dict.pilot.motorB}
+          limit={motorLimits.B}
+          onChange={onMotorLimitChange}
+          disabled={disabled}
+        />
+        <MotorSlider
+          motorId="C"
+          label={dict.pilot.motorC}
+          limit={motorLimits.C}
+          onChange={onMotorLimitChange}
+          disabled={disabled}
+        />
       </div>
 
       {/* ── STOP button ───────────────────────────────────────────────────── */}
@@ -1158,6 +1329,7 @@ export function PilotHUD({ rov, lang, dict }: PilotHUDProps) {
     logs,
     subscribeVideoFrame,
     sendCommand,
+    sendMotorLimit,
     disconnect: wsDisconnect,
   } = useROVConnection(rov.token);
 
@@ -1170,16 +1342,24 @@ export function PilotHUD({ rov, lang, dict }: PilotHUDProps) {
   const [activeCamera, setActiveCamera] = useState<CameraId>("cam1");
   const [activeAction, setActiveAction] = useState<RovAction | null>(null);
 
-  // Motor bars reflect what we are currently sending, computed locally and
-  // scaled by the calibration caps (protocol section 4.1).
-  const motors = useMemo<MotorThrust>(() => {
-    const base = actionToMotors(activeAction);
-    return {
-      A: base.A * DEFAULT_MOTOR_LIMITS.A,
-      B: base.B * DEFAULT_MOTOR_LIMITS.B,
-      C: base.C * DEFAULT_MOTOR_LIMITS.C,
-    };
-  }, [activeAction]);
+  // Per-motor max-thrust caps. These are calibration, not movement: the pilot
+  // owns them by dragging the sliders, and they hold their value regardless of
+  // which direction is being driven (protocol section 3.3).
+  const [motorLimits, setMotorLimits] = useState<MotorLimits>(DEFAULT_MOTOR_LIMITS);
+
+  /**
+   * Called when a calibration slider moves. Stores the new cap locally (so the
+   * slider reflects it) and forwards it to the ROV as a motor_limit message.
+   */
+  const handleMotorLimitChange = useCallback(
+    (motor: MotorId, limit: number) => {
+      setMotorLimits((prev) =>
+        prev[motor] === limit ? prev : { ...prev, [motor]: limit }
+      );
+      sendMotorLimit(motor, limit);
+    },
+    [sendMotorLimit]
+  );
 
   // ── Action callbacks ────────────────────────────────────────────────────────
   /**
@@ -1301,7 +1481,9 @@ export function PilotHUD({ rov, lang, dict }: PilotHUDProps) {
             activeAction={activeAction}
             onStart={handleActionStart}
             onStop={handleActionStop}
-            motors={motors}
+            motorLimits={motorLimits}
+            onMotorLimitChange={handleMotorLimitChange}
+            disabled={isSpectator}
             hint={isSpectator ? dict.pilot.spectatorHint : dict.pilot.keyboardHint}
             dict={dict}
           />

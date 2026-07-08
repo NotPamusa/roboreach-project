@@ -38,8 +38,14 @@ export function WhepPlayer({
 
   // Kept in a ref so a new callback identity from the parent never tears
   // down and rebuilds a healthy stream. Only the url should do that.
+  // The ref is refreshed in its own effect (not during render) so the rules
+  // of hooks are respected. Behavior is unchanged: onStatusRef.current is
+  // only ever read inside async callbacks that run after commit, by which
+  // point this effect has already pointed it at the latest callback.
   const onStatusRef = useRef(onStatusChange);
-  onStatusRef.current = onStatusChange;
+  useEffect(() => {
+    onStatusRef.current = onStatusChange;
+  });
 
   useEffect(() => {
     // cancelled is this effect run's stale guard. React StrictMode mounts
@@ -50,6 +56,12 @@ export function WhepPlayer({
     let session: WhepSession | null = null;
     let retryTimer: ReturnType<typeof setTimeout> | null = null;
     let attempt = 0;
+
+    // Capture the <video> node now. It is rendered unconditionally, so it is
+    // stable for this effect run, and using the captured reference (rather
+    // than re-reading videoRef.current at cleanup) avoids touching a ref that
+    // could have changed by the time cleanup runs.
+    const video = videoRef.current;
 
     const emit = (status: StreamStatus) => {
       if (!cancelled) onStatusRef.current(status);
@@ -77,8 +89,8 @@ export function WhepPlayer({
         const s = await startWhepSession({
           url,
           onTrack: (stream) => {
-            if (!cancelled && videoRef.current) {
-              videoRef.current.srcObject = stream;
+            if (!cancelled && video) {
+              video.srcObject = stream;
             }
           },
           onConnectionChange: (state) => {
@@ -116,7 +128,7 @@ export function WhepPlayer({
       cancelled = true;
       if (retryTimer) clearTimeout(retryTimer);
       session?.close();
-      if (videoRef.current) videoRef.current.srcObject = null;
+      if (video) video.srcObject = null;
     };
   }, [url]);
 

@@ -45,9 +45,14 @@ export function MjpegCanvas({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   // Kept in a ref so a new callback identity from the parent never tears
-  // down the subscription. Same pattern as WhepPlayer.
+  // down the subscription. Same pattern as WhepPlayer: the ref is refreshed
+  // in its own effect (not during render) so the rules of hooks are
+  // respected, and onStatusRef.current is only read inside async callbacks
+  // that run after commit.
   const onStatusRef = useRef(onStatusChange);
-  onStatusRef.current = onStatusChange;
+  useEffect(() => {
+    onStatusRef.current = onStatusChange;
+  });
 
   useEffect(() => {
     // Stale guard for this effect run, same reason as in WhepPlayer:

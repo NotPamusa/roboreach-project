@@ -464,6 +464,14 @@ export function useROVConnection(token: string): ROVConnectionHandle {
 
       reconnectAttemptsRef.current += 1;
       reconnectTimerRef.current = setTimeout(() => {
+        // TODO: react-hooks/immutability flags this self-reference because
+        // createConnection is read inside its own useCallback initializer.
+        // It is safe here: the setTimeout fires long after declaration, so
+        // the binding is defined, and this recursive reconnect is the whole
+        // point of the factory. A proper fix would route the call through a
+        // ref that holds the latest createConnection. Left as a deliberate
+        // disable for now to avoid restructuring this StrictMode-tuned path.
+        // eslint-disable-next-line react-hooks/immutability
         createConnection();
       }, delay);
     };
