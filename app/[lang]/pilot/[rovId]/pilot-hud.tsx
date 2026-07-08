@@ -843,6 +843,14 @@ function MotorSlider({
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!dragging) return;
+    // Belt-and-braces: if the primary button is no longer held (e.g. the
+    // browser missed a pointerup while the pointer was outside the window),
+    // end the drag now rather than continuing to track a released pointer.
+    if (e.buttons === 0) {
+      setDragging(false);
+      e.currentTarget.releasePointerCapture?.(e.pointerId);
+      return;
+    }
     commit(valueFromClientX(e.clientX));
   };
 
@@ -850,6 +858,14 @@ function MotorSlider({
     if (!dragging) return;
     setDragging(false);
     e.currentTarget.releasePointerCapture?.(e.pointerId);
+  };
+
+  // lostpointercapture fires whenever the browser releases pointer capture for
+  // ANY reason -- button up outside the viewport, tab switch, programmatic
+  // release -- so it is the single reliable place to stop dragging. The
+  // pointerup handler above stays as a fast path for the normal in-window case.
+  const handleLostPointerCapture = () => {
+    setDragging(false);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -931,6 +947,7 @@ function MotorSlider({
         onPointerMove={handlePointerMove}
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
+        onLostPointerCapture={handleLostPointerCapture}
         onKeyDown={handleKeyDown}
         style={{
           position: "relative",
