@@ -25,11 +25,11 @@ The wire details below are also specced in
 1. **The OV2640 outputs JPEG frames only.** The classic ESP32 has no H.264
    encoder and nowhere near the CPU to run one in software. Whatever leaves
    the board is MJPEG (a sequence of JPEG stills), full stop. Browser WebRTC
-   does not accept MJPEG as a codec, so "just use WebRTC from the camera" is
+   does not accept MJPEG as a codec, so just using WebRTC from the camera is
    not possible without a transcode somewhere.
 2. **The camera can only make outbound connections.** In production the
    server (Next.js, relay, MediaMTX) lives outside the pool WiFi. The
-   ESP32-CAM sits behind that WiFi's NAT, often with AP client isolation on
+   ESP32-CAM sits behind that WiFi's NAT, possibly with AP client isolation on
    top. Nothing can dial in to it; it must dial out, exactly like the motor
    ESP32 already does with the relay.
 3. **Latency matters more than fidelity.** This is a piloting aid. A steady
