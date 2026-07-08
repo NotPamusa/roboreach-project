@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
@@ -10,10 +10,15 @@ export function SettingsForm({
   rov,
   lang,
   dict,
+  backHref,
 }: {
   rov: any;
   lang: string;
   dict: any;
+  /** Where the back arrow and the post-delete redirect return to. The
+   *  server resolves this from the ?from param (the page the user came
+   *  from), falling back to the personal my-rovs list. */
+  backHref: string;
 }) {
   const router = useRouter();
   const supabase = createClient();
@@ -25,6 +30,31 @@ export function SettingsForm({
   const [rotatingToken, setRotatingToken] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [online, setOnline] = useState(rov.online);
+
+  useEffect(() => {
+    const channel = supabase
+      .channel(`rov-settings-status-${rov.id}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "UPDATE",
+          schema: "public",
+          table: "rovs",
+          filter: `id=eq.${rov.id}`,
+        },
+        (payload: any) => {
+          if (payload.new && typeof payload.new.online === "boolean") {
+            setOnline(payload.new.online);
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [rov.id, supabase]);
 
   const handleSaveName = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -195,7 +225,7 @@ export function SettingsForm({
         <div className="grid grid-cols-2 gap-y-2 text-xs border border-d-border rounded-lg p-4 bg-[#090e1a]/40">
           <div className="text-d-text-muted">{dict.rovSettings.status}</div>
           <div className="font-medium">
-            {rov.online ? (
+            {online ? (
               <span className="text-d-green-bright flex items-center gap-1.5">
                 <span className="relative flex h-2 w-2">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-d-green-bright opacity-75"></span>
