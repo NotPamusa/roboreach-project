@@ -5,30 +5,36 @@ import { LanguageSwitcher } from "@/components/language-switcher";
 import { Logo } from "@/components/logo";
 import { GuestButton } from "@/components/guest-button";
 
+// ─── Bubbles background layer ────────────────────────────────────────────────
+// The random bubble configs are generated once at module load (outside any
+// render body) so Math.random is never called during render. This keeps the
+// values stable across renders and avoids a server/client hydration mismatch,
+// while preserving the original random distribution, ranges and bubble count.
+const BUBBLE_CONFIGS = Array.from({ length: 20 }).map(() => ({
+  left: `${Math.random() * 100}vw`,
+  size: `${Math.random() * 40 + 10}px`,
+  duration: `${Math.random() * 15 + 10}s`,
+  delay: `-${Math.random() * 20}s`,
+}));
+
 function BubblesLayer() {
-  // Generate random bubbles for the background
-  const bubbles = Array.from({ length: 20 }).map((_, i) => {
-    const left = `${Math.random() * 100}vw`;
-    const size = `${Math.random() * 40 + 10}px`;
-    const duration = `${Math.random() * 15 + 10}s`;
-    const delay = `-${Math.random() * 20}s`;
-
-    return (
-      <div
-        key={i}
-        className="bubble"
-        style={{
-          left,
-          width: size,
-          height: size,
-          animationDuration: duration,
-          animationDelay: delay,
-        }}
-      />
-    );
-  });
-
-  return <div className="bubbles-layer">{bubbles}</div>;
+  return (
+    <div className="bubbles-layer">
+      {BUBBLE_CONFIGS.map((b, i) => (
+        <div
+          key={i}
+          className="bubble"
+          style={{
+            left: b.left,
+            width: b.size,
+            height: b.size,
+            animationDuration: b.duration,
+            animationDelay: b.delay,
+          }}
+        />
+      ))}
+    </div>
+  );
 }
 
 export default async function Home({

@@ -18,7 +18,7 @@ export function GuestButton({
     setLoading(true);
     const supabase = createClient();
     try {
-      const { data, error } = await supabase.auth.signInAnonymously();
+      const { error } = await supabase.auth.signInAnonymously();
       if (error) throw error;
       router.push(`/${lang}/my-rovs`);
       router.refresh();

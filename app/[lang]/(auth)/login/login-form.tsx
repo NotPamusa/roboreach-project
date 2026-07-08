@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createBrowserClient } from "@supabase/ssr";
+import type { Dictionary } from "../../dictionaries";
 
 // ─── Username validation ─────────────────────────────────────────────────────
 // Only allow letters, numbers and underscores — no spaces or special chars,
@@ -14,7 +15,7 @@ type Mode = "login" | "signup";
 
 interface LoginFormProps {
   lang: string;
-  dict: any; // Full dictionary; only dict.auth.* keys are used here
+  dict: Dictionary; // Full dictionary; only dict.auth.* keys are used here
 }
 
 // ─── Component ───────────────────────────────────────────────────────────────
@@ -81,8 +82,8 @@ export function LoginForm({ lang, dict }: LoginFormProps) {
 
       router.push(`/${lang}/home`);
       router.refresh();
-    } catch (err: any) {
-      setError(err.message ?? "Login failed");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Login failed");
     } finally {
       setLoading(false);
     }
@@ -129,8 +130,8 @@ export function LoginForm({ lang, dict }: LoginFormProps) {
 
       router.push(`/${lang}/home`);
       router.refresh();
-    } catch (err: any) {
-      setError(err.message ?? "Sign-up failed");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Sign-up failed");
     } finally {
       setLoading(false);
     }
