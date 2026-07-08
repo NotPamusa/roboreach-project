@@ -88,6 +88,36 @@
   50%       { opacity: 0.35; }
 }
 
+/* Skeleton loading shimmer — a faint bioluminescent sheen sweeping across
+   placeholder blocks while a page's data streams in. Kept low-contrast to
+   match the deep-sea surfaces and the "instrument readout" restraint. */
+@keyframes skeleton-shimmer {
+  0%   { background-position: -150% 0; }
+  100% { background-position: 250% 0; }
+}
+
+.skeleton {
+  background-color: var(--d-card);
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(42, 142, 232, 0.08) 50%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+  animation: skeleton-shimmer 1.6s ease-in-out infinite;
+  border-radius: 4px;
+}
+
+/* Respect users who prefer reduced motion: hold a static tint instead. */
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+    background-image: none;
+  }
+}
+
 /* Animations for bubbles */
 @keyframes bubble-rise {
   0% {

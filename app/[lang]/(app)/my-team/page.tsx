@@ -18,7 +18,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getDictionary, hasLocale } from "../../dictionaries";
-import { createClient } from "@/lib/supabase/server";
+import { getCachedUser, getServerClient } from "@/lib/supabase/queries";
 import { SectionLabel } from "@/components/section-label";
 
 export const dynamic = "force-dynamic";
@@ -34,11 +34,10 @@ export default async function MyTeamPage({
   if (!hasLocale(lang)) notFound();
 
   const dict = await getDictionary(lang);
-  const supabase = await createClient();
+  const supabase = await getServerClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Request-scoped cached lookup, shared with the navbar.
+  const user = await getCachedUser();
 
   // The proxy already guards this route, this is just a safety net.
   if (!user) redirect(`/${lang}/login`);

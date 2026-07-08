@@ -25,7 +25,11 @@ import Image from "next/image";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { getDictionary, hasLocale } from "../../../dictionaries";
-import { createClient } from "@/lib/supabase/server";
+import {
+  getCachedUser,
+  getCachedProfile,
+  getServerClient,
+} from "@/lib/supabase/queries";
 import { SectionLabel } from "@/components/section-label";
 import { BubblesLayer } from "@/components/bubbles-layer";
 import { Logo } from "@/components/logo";
@@ -43,21 +47,17 @@ export default async function ProjectJoinCodePage({
   if (!hasLocale(lang)) notFound();
 
   const dict = await getDictionary(lang);
-  const supabase = await createClient();
+  const supabase = await getServerClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Request-scoped cached lookup, shared with the navbar.
+  const user = await getCachedUser();
 
   if (!user) redirect(`/${lang}/login`);
 
-  // Caller role, edition name and the plaintext code in parallel.
-  const [profileRes, editionRes, codeRes] = await Promise.all([
-    supabase
-      .from("profiles")
-      .select("role")
-      .eq("user_id", user.id)
-      .single(),
+  // Caller role, edition name and the plaintext code in parallel. The
+  // profile comes from the shared cache (also used by the navbar).
+  const [profile, editionRes, codeRes] = await Promise.all([
+    getCachedProfile(),
     supabase
       .from("editions")
       .select("id, name, year, location")
@@ -66,7 +66,7 @@ export default async function ProjectJoinCodePage({
     supabase.rpc("get_join_code", { p_edition_id: editionId }),
   ]);
 
-  const role = profileRes.data?.role;
+  const role = profile?.role;
   if (role !== "teacher" && role !== "admin") {
     redirect(`/${lang}/editions/${editionId}`);
   }

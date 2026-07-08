@@ -27,12 +27,27 @@
 
 import { useCallback, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
 import type { DefaultAction, RovAction } from "@/relay/types";
 import type { Dictionary } from "../../dictionaries";
 import { CAMERAS, type CameraId, whepUrlFor } from "@/lib/video/cameras";
-import { WhepPlayer, type StreamStatus } from "@/components/video/whep-player";
-import { MjpegCanvas } from "@/components/video/mjpeg-canvas";
 import { CameraThumbnail } from "@/components/video/camera-thumbnail";
+// Type-only import (erased at compile time, no runtime cost). The runtime
+// component is loaded lazily just below.
+import type { StreamStatus } from "@/components/video/whep-player";
+
+// The two live-feed players are WebRTC / canvas components that only do
+// meaningful work once mounted in the browser, so we load them lazily and
+// skip SSR (ssr: false). This keeps their code out of the pilot route's
+// initial JS bundle until the HUD actually mounts and picks a camera.
+const WhepPlayer = dynamic(
+  () => import("@/components/video/whep-player").then((m) => m.WhepPlayer),
+  { ssr: false }
+);
+const MjpegCanvas = dynamic(
+  () => import("@/components/video/mjpeg-canvas").then((m) => m.MjpegCanvas),
+  { ssr: false }
+);
 import { useKeyboardControls } from "./hooks/use-keyboard-controls";
 import {
   useROVConnection,

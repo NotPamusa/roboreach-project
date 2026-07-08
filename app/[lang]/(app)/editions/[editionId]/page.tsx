@@ -22,7 +22,11 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getDictionary, hasLocale } from "../../../dictionaries";
-import { createClient } from "@/lib/supabase/server";
+import {
+  getCachedUser,
+  getCachedProfile,
+  getServerClient,
+} from "@/lib/supabase/queries";
 import { SectionLabel } from "@/components/section-label";
 import { Chip } from "@/components/chip";
 import { JoinEditionForm } from "./join-edition-form";
@@ -49,19 +53,19 @@ export default async function EditionDetailPage({
   if (!hasLocale(lang)) notFound();
 
   const dict = await getDictionary(lang);
-  const supabase = await createClient();
+  const supabase = await getServerClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Request-scoped cached lookup, shared with the navbar.
+  const user = await getCachedUser();
 
   // The proxy already guards this route, this is just a safety net.
   if (!user) redirect(`/${lang}/login`);
 
   // Edition, ALL the user's edition memberships (with names, to point at
   // their current edition when it is a different one), the user's team
-  // ids, and the user's role, fetched in parallel.
-  const [editionRes, membershipRes, myTeamsRes, profileRes] =
+  // ids, and the user's role, fetched in parallel. The profile comes
+  // from the shared cache (also used by the navbar).
+  const [editionRes, membershipRes, myTeamsRes, profile] =
     await Promise.all([
       supabase
         .from("editions")
@@ -73,11 +77,7 @@ export default async function EditionDetailPage({
         .select("edition_id, editions(name)")
         .eq("user_id", user.id),
       supabase.from("team_members").select("team_id").eq("user_id", user.id),
-      supabase
-        .from("profiles")
-        .select("role")
-        .eq("user_id", user.id)
-        .single(),
+      getCachedProfile(),
     ]);
 
   const edition = editionRes.data;
@@ -94,7 +94,7 @@ export default async function EditionDetailPage({
   const otherEdition =
     memberships.find((row) => row.edition_id !== editionId) ?? null;
 
-  const role = profileRes.data?.role;
+  const role = profile?.role;
   const isStaff = role === "teacher" || role === "admin";
   const myTeamIds = new Set(
     (myTeamsRes.data ?? []).map((row) => row.team_id)

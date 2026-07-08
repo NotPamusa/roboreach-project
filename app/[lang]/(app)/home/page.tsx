@@ -22,7 +22,11 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getDictionary, hasLocale } from "../../dictionaries";
-import { createClient } from "@/lib/supabase/server";
+import {
+  getCachedUser,
+  getCachedProfile,
+  getServerClient,
+} from "@/lib/supabase/queries";
 import { SectionLabel } from "@/components/section-label";
 import { RovStatusChip } from "@/components/rov-status-chip";
 import { RovStatusDot } from "@/components/rov-status-dot";
@@ -76,23 +80,20 @@ export default async function HomePage({
   if (!hasLocale(lang)) notFound();
 
   const dict = await getDictionary(lang);
-  const supabase = await createClient();
+  const supabase = await getServerClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Request-scoped cached lookup: the navbar already resolves the same
+  // user, so this does not repeat the auth round trip.
+  const user = await getCachedUser();
 
   // The proxy already guards this route, this is just a safety net.
   if (!user) redirect(`/${lang}/login`);
 
   // Fetch everything the hub needs in parallel. RLS scopes each query to
   // the current user (own memberships, teams of own editions, own rovs).
-  const [profileRes, editionRes, teamRes, personalRovRes] = await Promise.all([
-    supabase
-      .from("profiles")
-      .select("username")
-      .eq("user_id", user.id)
-      .single(),
+  // The profile comes from the shared cache (also used by the navbar).
+  const [profile, editionRes, teamRes, personalRovRes] = await Promise.all([
+    getCachedProfile(),
     supabase
       .from("edition_members")
       .select("joined_at, editions(id, name, year, finished)")
@@ -109,7 +110,7 @@ export default async function HomePage({
       .eq("owner_user_id", user.id),
   ]);
 
-  const username = profileRes.data?.username ?? "";
+  const username = profile?.username ?? "";
 
   // Flatten the membership rows into plain lists, most recent first.
   const editions = (editionRes.data ?? [])

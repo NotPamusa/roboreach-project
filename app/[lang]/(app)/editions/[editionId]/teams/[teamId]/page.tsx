@@ -14,7 +14,11 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getDictionary, hasLocale } from "../../../../../dictionaries";
-import { createClient } from "@/lib/supabase/server";
+import {
+  getCachedUser,
+  getCachedProfile,
+  getServerClient,
+} from "@/lib/supabase/queries";
 import { SectionLabel } from "@/components/section-label";
 import { TeamNameEditor } from "./team-name-editor";
 import { TeamMembersPanel } from "./team-members-panel";
@@ -59,19 +63,19 @@ export default async function TeamDetailPage({
   if (!hasLocale(lang)) notFound();
 
   const dict = await getDictionary(lang);
-  const supabase = await createClient();
+  const supabase = await getServerClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Request-scoped cached lookup, shared with the navbar.
+  const user = await getCachedUser();
 
   // The proxy already guards this route, this is just a safety net.
   if (!user) redirect(`/${lang}/login`);
 
   // Team (with edition name and members), the team's ROVs, and the
   // caller's role, fetched in parallel. The ROVs query simply comes back
-  // empty for viewers who are not in the team.
-  const [teamRes, rovsRes, profileRes] = await Promise.all([
+  // empty for viewers who are not in the team. The profile comes from
+  // the shared cache (also used by the navbar).
+  const [teamRes, rovsRes, profile] = await Promise.all([
     supabase
       .from("teams")
       .select(
@@ -84,11 +88,7 @@ export default async function TeamDetailPage({
       .select("id, name, online")
       .eq("owner_team_id", teamId)
       .order("created_at", { ascending: true }),
-    supabase
-      .from("profiles")
-      .select("role")
-      .eq("user_id", user.id)
-      .single(),
+    getCachedProfile(),
   ]);
 
   const team = teamRes.data as unknown as TeamRow | null;
@@ -96,7 +96,7 @@ export default async function TeamDetailPage({
   // Unknown team, no read access, or a URL pointing at the wrong edition.
   if (!team || team.edition_id !== editionId) notFound();
 
-  const role = profileRes.data?.role;
+  const role = profile?.role;
   const isStaff = role === "teacher" || role === "admin";
 
   const members = [...team.team_members]

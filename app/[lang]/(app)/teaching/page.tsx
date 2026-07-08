@@ -18,7 +18,11 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getDictionary, hasLocale } from "../../dictionaries";
-import { createClient } from "@/lib/supabase/server";
+import {
+  getCachedUser,
+  getCachedProfile,
+  getServerClient,
+} from "@/lib/supabase/queries";
 import { SectionLabel } from "@/components/section-label";
 import { Chip } from "@/components/chip";
 import { CreateEditionForm } from "./create-edition-form";
@@ -47,23 +51,19 @@ export default async function TeachingPage({
   if (!hasLocale(lang)) notFound();
 
   const dict = await getDictionary(lang);
-  const supabase = await createClient();
+  const supabase = await getServerClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Request-scoped cached lookup, shared with the navbar.
+  const user = await getCachedUser();
 
   // The proxy already guards this route, this is just a safety net.
   if (!user) redirect(`/${lang}/login`);
 
   // Role, all editions with member counts, and the user's own
-  // memberships, fetched in parallel.
-  const [profileRes, editionsRes, membershipsRes] = await Promise.all([
-    supabase
-      .from("profiles")
-      .select("role")
-      .eq("user_id", user.id)
-      .single(),
+  // memberships, fetched in parallel. The profile comes from the
+  // shared cache (also used by the navbar).
+  const [profile, editionsRes, membershipsRes] = await Promise.all([
+    getCachedProfile(),
     supabase
       .from("editions")
       .select("id, name, year, location, finished, closed, edition_members(count)")
@@ -75,7 +75,7 @@ export default async function TeachingPage({
       .eq("user_id", user.id),
   ]);
 
-  const role = profileRes.data?.role;
+  const role = profile?.role;
 
   // Students and guests have no business here; send them home.
   if (role !== "teacher" && role !== "admin") {

@@ -8,7 +8,7 @@
 
 import { notFound } from "next/navigation";
 import { getDictionary, hasLocale } from "../../dictionaries";
-import { createClient } from "@/lib/supabase/server";
+import { getCachedUser, getServerClient } from "@/lib/supabase/queries";
 import Link from "next/link";
 import { createRovInstance } from "./actions";
 import { Settings } from "lucide-react";
@@ -27,9 +27,10 @@ export default async function MyRovsPage({
   if (!hasLocale(lang)) notFound();
 
   const dict = await getDictionary(lang);
-  const supabase = await createClient();
+  const supabase = await getServerClient();
 
-  const { data: { user } } = await supabase.auth.getUser();
+  // Request-scoped cached lookup, shared with the (shared) layout.
+  const user = await getCachedUser();
 
   let rovs: { id: string; name: string; online: boolean }[] = [];
   if (user) {

@@ -15,7 +15,7 @@
 
 import { notFound } from "next/navigation";
 import { hasLocale, getDictionary } from "../dictionaries";
-import { createClient } from "@/lib/supabase/server";
+import { getCachedUser } from "@/lib/supabase/queries";
 import Navbar from "@/components/navbar";
 import GuestNavbar from "@/components/guest-navbar";
 import Footer from "@/components/footer";
@@ -35,11 +35,9 @@ export default async function SharedLayout({
 
   const dict = await getDictionary(lang);
 
-  // Detect the visitor type server-side. Same check as proxy.ts.
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Detect the visitor type server-side. Same check as proxy.ts. The
+  // request-scoped cache shares this lookup with the navbar and pages.
+  const user = await getCachedUser();
   const isFullUser =
     !!user &&
     user.is_anonymous !== true &&

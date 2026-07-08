@@ -6,7 +6,7 @@
 
 import { notFound } from "next/navigation";
 import { getDictionary, hasLocale } from "../../../../dictionaries";
-import { createClient } from "@/lib/supabase/server";
+import { getCachedUser, getServerClient } from "@/lib/supabase/queries";
 import { SettingsForm } from "./settings-form";
 
 export const dynamic = 'force-dynamic';
@@ -25,9 +25,10 @@ export default async function RovSettingsPage({
   if (!hasLocale(lang)) notFound();
 
   const dict = await getDictionary(lang);
-  const supabase = await createClient();
+  const supabase = await getServerClient();
 
-  const { data: { user } } = await supabase.auth.getUser();
+  // Request-scoped cached lookup, shared with the (shared) layout.
+  const user = await getCachedUser();
 
   if (!user) {
     notFound();

@@ -17,7 +17,11 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getDictionary, hasLocale } from "../../dictionaries";
-import { createClient } from "@/lib/supabase/server";
+import {
+  getCachedUser,
+  getCachedProfile,
+  getServerClient,
+} from "@/lib/supabase/queries";
 import { SectionLabel } from "@/components/section-label";
 import { EditionsList, type EditionListItem } from "./editions-list";
 
@@ -34,18 +38,18 @@ export default async function EditionsPage({
   if (!hasLocale(lang)) notFound();
 
   const dict = await getDictionary(lang);
-  const supabase = await createClient();
+  const supabase = await getServerClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Request-scoped cached lookup, shared with the navbar.
+  const user = await getCachedUser();
 
   // The proxy already guards this route, this is just a safety net.
   if (!user) redirect(`/${lang}/login`);
 
   // All editions, the user's own memberships (with the edition name for
   // the "your edition" banner), and their role, fetched in parallel.
-  const [editionsRes, membershipRes, profileRes] = await Promise.all([
+  // The profile comes from the shared cache (also used by the navbar).
+  const [editionsRes, membershipRes, profile] = await Promise.all([
     supabase
       .from("editions")
       .select("id, name, year, location, finished, closed")
@@ -55,11 +59,7 @@ export default async function EditionsPage({
       .from("edition_members")
       .select("edition_id, editions(name)")
       .eq("user_id", user.id),
-    supabase
-      .from("profiles")
-      .select("role")
-      .eq("user_id", user.id)
-      .single(),
+    getCachedProfile(),
   ]);
 
   // PostgREST returns the to-one editions embed as an object.
@@ -74,7 +74,7 @@ export default async function EditionsPage({
   // pins it at the top and explains they must leave it to switch. Staff
   // browse freely, so no banner for them.
   const isStaff =
-    profileRes.data?.role === "teacher" || profileRes.data?.role === "admin";
+    profile?.role === "teacher" || profile?.role === "admin";
   const myEdition = !isStaff ? memberships[0] ?? null : null;
 
   const rows: EditionListItem[] = (editionsRes.data ?? []).map((edition) => ({

@@ -22,7 +22,11 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getDictionary, hasLocale } from "../../../../dictionaries";
-import { createClient } from "@/lib/supabase/server";
+import {
+  getCachedUser,
+  getCachedProfile,
+  getServerClient,
+} from "@/lib/supabase/queries";
 import { SectionLabel } from "@/components/section-label";
 import { Chip } from "@/components/chip";
 import { JoinCodePanel } from "./join-code-panel";
@@ -71,11 +75,10 @@ export default async function ManageEditionPage({
   if (!hasLocale(lang)) notFound();
 
   const dict = await getDictionary(lang);
-  const supabase = await createClient();
+  const supabase = await getServerClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Request-scoped cached lookup, shared with the navbar.
+  const user = await getCachedUser();
 
   // The proxy already guards this route, this is just a safety net.
   if (!user) redirect(`/${lang}/login`);
@@ -83,20 +86,17 @@ export default async function ManageEditionPage({
   // Role, edition, join code, own membership, member list and teams in
   // parallel. The member and team queries are staff readable under RLS,
   // and get_join_code checks the caller's role inside the function (it
-  // errors for students, who are redirected below anyway).
+  // errors for students, who are redirected below anyway). The profile
+  // comes from the shared cache (also used by the navbar).
   const [
-    profileRes,
+    profile,
     editionRes,
     joinCodeRes,
     membershipRes,
     membersRes,
     teamsRes,
   ] = await Promise.all([
-      supabase
-        .from("profiles")
-        .select("role")
-        .eq("user_id", user.id)
-        .single(),
+      getCachedProfile(),
       supabase
         .from("editions")
         .select(
@@ -123,7 +123,7 @@ export default async function ManageEditionPage({
         .order("created_at", { ascending: true }),
     ]);
 
-  const role = profileRes.data?.role;
+  const role = profile?.role;
 
   // Students land on the regular edition detail page instead.
   if (role !== "teacher" && role !== "admin") {
