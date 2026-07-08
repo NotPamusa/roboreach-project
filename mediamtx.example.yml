@@ -13,3 +13,16 @@ paths:
 # hostname or IP in production. CORS needs no config: webrtcAllowOrigin
 # already defaults to * in MediaMTX.
 webrtcAdditionalHosts: [localhost]
+
+# The camera thumbnail strip in the pilot HUD is fed by a separate service
+# (relay/pool-thumbnails.ts, run by PM2 as its own process, see
+# ecosystem.config.js) that pulls its own single-frame grabs directly from
+# the same RTSP sources as the "paths" above. That service is NOT
+# configured here: it reads one env var per camera from .env, e.g.
+#   POOL_CAM1_RTSP_URL=rtsp://user:<password>@84.88.154.152:12954/Streaming/Channels/102
+#   POOL_CAM2_RTSP_URL=rtsp://user:<password>@84.88.154.152:12954/Streaming/Channels/202
+#   POOL_CAM3_RTSP_URL=rtsp://user:<password>@84.88.154.152:12954/Streaming/Channels/302
+#   POOL_CAM4_RTSP_URL=rtsp://user:<password>@84.88.154.152:12954/Streaming/Channels/402
+# (same source URLs as the "paths" section above; kept as separate env vars
+# rather than reused from here because this file is MediaMTX's own config,
+# not read by any Node process.)

@@ -154,3 +154,44 @@ border to magenta (proving the switch tears down and rebuilds the session);
 switching to a `cirs` camera shows CONNECTING then NO SIGNAL and keeps
 retrying (the fallback path); stopping MediaMTX drops the feed to the
 placeholder and restarting it recovers within the backoff window.
+
+## Camera selector thumbnails
+
+The camera strip in the pilot HUD (`pilot-hud.tsx`) shows a small live-ish
+preview inside each camera button, not just a label. Opening a second WHEP
+session per camera just for a thumbnail would mean 4 extra always-on
+WebRTC connections, so the pool camera thumbnails instead use periodic
+still snapshots pulled independently of MediaMTX:
+
+```
+Hikvision NVR (same RTSP sub-streams as above)
+      |  ffmpeg -frames:v 1 -vf scale=160:-1 (every 2s, per camera)
+      v
+relay/pool-thumbnails.ts (standalone PM2 process, in-memory JPEG cache)
+      |  GET /{camId}.jpg  (localhost:3002, loopback only)
+      v
+app/api/pool-cameras/[camId]/thumbnail/route.ts (thin proxy)
+      |  GET /api/pool-cameras/{camId}/thumbnail  (polled every ~2s)
+      v
+components/video/camera-thumbnail.tsx  -->  <img> in the camera button
+```
+
+Key points:
+- `relay/pool-thumbnails.ts` opens its own short-lived RTSP connection per
+  grab (`ffmpeg -rtsp_transport tcp -i <url> -frames:v 1 ...`), independent
+  of MediaMTX's own pull. It is NOT configured through `mediamtx.yml`; it
+  reads one `POOL_CAM{N}_RTSP_URL` env var per camera (see
+  `mediamtx.example.yml` and `documentation/deployment/deployment.md`).
+  These are the same NVR channel URLs as the `paths` section of
+  `mediamtx.yml`, just duplicated into `.env` since the thumbnail service
+  is a separate Node process, not MediaMTX.
+- The Next.js route handler never touches ffmpeg or the NVR: it only
+  proxies whatever the cache service currently holds in memory, with
+  `Cache-Control: no-store` so the browser always re-fetches.
+- If the `pool-thumbnails` process is down, the `<img>`'s `onError` falls
+  back to the original placeholder camera icon; the main WHEP feed is
+  completely unaffected either way.
+- The ROV's onboard MJPEG camera needs none of this: its thumbnail reuses
+  the exact same JPEG frames already arriving on the relay socket for the
+  main view (see `MjpegCanvas` and `CameraThumbnail`'s `RovCameraThumbnail`),
+  just drawn onto a smaller canvas at a reduced frame stride.

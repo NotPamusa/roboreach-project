@@ -32,6 +32,7 @@ import type { Dictionary } from "../../dictionaries";
 import { CAMERAS, type CameraId, whepUrlFor } from "@/lib/video/cameras";
 import { WhepPlayer, type StreamStatus } from "@/components/video/whep-player";
 import { MjpegCanvas } from "@/components/video/mjpeg-canvas";
+import { CameraThumbnail } from "@/components/video/camera-thumbnail";
 import { useKeyboardControls } from "./hooks/use-keyboard-controls";
 import {
   useROVConnection,
@@ -686,18 +687,12 @@ function FeedArea({
                   : "none",
               }}
             >
-              {/* Thumbnail placeholder icon */}
-              <svg
-                width={22}
-                height={16}
-                viewBox="0 0 22 16"
-                fill="none"
-                aria-hidden="true"
-                style={{ opacity: isActive ? 0.5 : 0.2 }}
-              >
-                <rect x={1} y={1} width={20} height={14} rx={2} stroke="#60a5fa" strokeWidth={1.2} />
-                <circle cx={11} cy={8} r={3.5} stroke="#60a5fa" strokeWidth={1} />
-              </svg>
+              {/* Live-ish preview (falls back to the placeholder icon internally) */}
+              <CameraThumbnail
+                cam={cam}
+                isActive={isActive}
+                subscribeVideoFrame={subscribeVideoFrame}
+              />
 
               {/* Label badge */}
               <div
