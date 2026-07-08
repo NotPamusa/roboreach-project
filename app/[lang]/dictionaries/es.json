@@ -283,6 +283,7 @@
     "motorA": "MOTOR A",
     "motorB": "MOTOR B",
     "motorC": "MOTOR C",
+    "maxThrust": "POTENCIA MÁX.",
     "keyboardHint": "WASD · ESPACIO/MAYÚS",
     "relayLink": "RELAY",
     "subLink": "SUBMARINO",

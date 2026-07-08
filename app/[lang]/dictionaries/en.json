@@ -283,6 +283,7 @@
     "motorA": "MOTOR A",
     "motorB": "MOTOR B",
     "motorC": "MOTOR C",
+    "maxThrust": "MAX THRUST",
     "keyboardHint": "WASD · SPACE/SHIFT",
     "relayLink": "RELAY",
     "subLink": "SUB",
