@@ -29,6 +29,7 @@ This document details the core tables that make up the initial RoboReach schema,
     *   `user_id`, `edition_id` (Composite PK).
 *   **Notes**: 
     *   Students cannot INSERT here directly. They must use the `join_edition(edition_id, plaintext_code)` RPC function which validates the code server-side.
+    *   Students belong to **one edition at most** (since migration 007). The RPC and a table trigger reject a second membership with SQLSTATE `P0008`. Teachers and admins are exempt. See `05_single_membership.md`.
 
 ## 4. `teams`
 **Purpose**: A group of students sharing a ROV.
@@ -40,7 +41,9 @@ This document details the core tables that make up the initial RoboReach schema,
 **Purpose**: Junction table linking `profiles` to `teams`.
 *   **Key Columns**:
     *   `user_id`, `team_id` (Composite PK).
-*   **Constraints**: You can only join a team if you are a member of the edition that the team belongs to.
+*   **Constraints**: 
+    *   You can only join a team if you are a member of the edition that the team belongs to.
+    *   Students belong to **one team at most** (since migration 007). A trigger rejects a second membership with SQLSTATE `P0009`. See `05_single_membership.md`.
 
 ## 6. `rovs`
 **Purpose**: Represents a physical (or simulated) ESP32 ROV.
