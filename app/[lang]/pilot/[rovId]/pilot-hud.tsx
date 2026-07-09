@@ -51,11 +51,15 @@ const MjpegCanvas = dynamic(
 import { useKeyboardControls } from "./hooks/use-keyboard-controls";
 import {
   useROVConnection,
+  type AxesInput,
   type ConnectionStatus,
   type LogLine,
   type TelemetryReading,
   type VideoFrameListener,
 } from "./hooks/use-rov-connection";
+import { Joystick } from "./controls/joystick";
+import { Lever } from "./controls/lever";
+import { axesToCommand, commandToAxes } from "./controls/control-mapping";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -74,6 +78,18 @@ interface PilotHUDProps {
 
 // Camera definitions (ids, labels and MediaMTX paths) live in
 // lib/video/cameras.ts so the player and the HUD share one list.
+
+// ─── Control presets ──────────────────────────────────────────────────────────
+
+/**
+ * Which control tier the pilot has selected:
+ *   - "basic":    the on/off directional button pad (WASD + up/down).
+ *   - "advanced": a 360-degree joystick (surge + sway) and a vertical lever
+ *                 (heave). These send analog `axes`, and each also sends the
+ *                 most equivalent `command` so the ROV moves no matter which
+ *                 tier its firmware reads (protocol sections 3.1 and 3.2).
+ */
+type ControlPreset = "basic" | "advanced";
 
 // ─── Motor thrust calibration ─────────────────────────────────────────────────
 
@@ -1120,18 +1136,36 @@ function ControlButton({
  *                              [motorC slider]
  */
 function ControlsSection({
+  preset,
+  onTogglePreset,
   activeAction,
   onStart,
   onStop,
+  leverValue,
+  onJoystickChange,
+  onJoystickRelease,
+  onLeverChange,
   motorLimits,
   onMotorLimitChange,
   disabled,
   hint,
   dict,
 }: {
+  /** Which control tier is showing: the button pad or the joystick + lever. */
+  preset: ControlPreset;
+  /** Flip between the two presets. */
+  onTogglePreset: () => void;
   activeAction: RovAction | null;
   onStart: (action: DefaultAction) => void;
   onStop: () => void;
+  /** Current lever value (-1..+1), drives the Advanced preset's lever fill. */
+  leverValue: number;
+  /** Advanced joystick moved: clamped unit-circle vector (x surge, y sway). */
+  onJoystickChange: (x: number, y: number) => void;
+  /** Advanced joystick released and recentered. */
+  onJoystickRelease: () => void;
+  /** Advanced lever moved: new z value (-1..+1). */
+  onLeverChange: (z: number) => void;
   /** Current max-thrust cap per motor (0 to 1), drives the slider fills. */
   motorLimits: MotorLimits;
   /** Called when a slider moves; sends the motor_limit message. */
@@ -1142,6 +1176,8 @@ function ControlsSection({
   hint: string;
   dict: Dictionary;
 }) {
+  const isAdvanced = preset === "advanced";
+
   return (
     <section
       aria-label={dict.pilot.controlsLabel}
@@ -1171,59 +1207,68 @@ function ControlsSection({
         {dict.pilot.controlsLabel}
       </div>
 
-      {/* ── Directional pad (horizontal 4-way + fwd/back) ─────────────────── */}
-      {/*
-        Grid:
-          col:  [gap]  [fwd]   [gap]
-          col:  [left] [back]  [right]
-      */}
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(3, 44px)",
-          gridTemplateRows: "repeat(2, 36px)",
-          gap: 4,
-          flexShrink: 0,
-        }}
-      >
-        {/* Row 1: [empty] [fwd] [empty] */}
-        <div />
-        <ControlButton
-          id="pilot-btn-fwd"
-          label={dict.pilot.fwd}
-          action="forward"
-          onStart={onStart}
-          onStop={onStop}
-          isActive={activeAction === "forward"}
+      {/* ── Primary drive area: button pad (Basic) or joystick (Advanced) ──── */}
+      {isAdvanced ? (
+        <Joystick
+          label={dict.pilot.joystickLabel}
+          onChange={onJoystickChange}
+          onRelease={onJoystickRelease}
+          disabled={disabled}
         />
-        <div />
+      ) : (
+        /*
+          Grid:
+            col:  [gap]  [fwd]   [gap]
+            col:  [left] [back]  [right]
+        */
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(3, 44px)",
+            gridTemplateRows: "repeat(2, 36px)",
+            gap: 4,
+            flexShrink: 0,
+          }}
+        >
+          {/* Row 1: [empty] [fwd] [empty] */}
+          <div />
+          <ControlButton
+            id="pilot-btn-fwd"
+            label={dict.pilot.fwd}
+            action="forward"
+            onStart={onStart}
+            onStop={onStop}
+            isActive={activeAction === "forward"}
+          />
+          <div />
 
-        {/* Row 2: [left] [back] [right] */}
-        <ControlButton
-          id="pilot-btn-left"
-          label={dict.pilot.left}
-          action="left"
-          onStart={onStart}
-          onStop={onStop}
-          isActive={activeAction === "left"}
-        />
-        <ControlButton
-          id="pilot-btn-back"
-          label={dict.pilot.back_btn}
-          action="backward"
-          onStart={onStart}
-          onStop={onStop}
-          isActive={activeAction === "backward"}
-        />
-        <ControlButton
-          id="pilot-btn-right"
-          label={dict.pilot.right}
-          action="right"
-          onStart={onStart}
-          onStop={onStop}
-          isActive={activeAction === "right"}
-        />
-      </div>
+          {/* Row 2: [left] [back] [right] */}
+          <ControlButton
+            id="pilot-btn-left"
+            label={dict.pilot.left}
+            action="left"
+            onStart={onStart}
+            onStop={onStop}
+            isActive={activeAction === "left"}
+          />
+          <ControlButton
+            id="pilot-btn-back"
+            label={dict.pilot.back_btn}
+            action="backward"
+            onStart={onStart}
+            onStop={onStop}
+            isActive={activeAction === "backward"}
+          />
+          <ControlButton
+            id="pilot-btn-right"
+            label={dict.pilot.right}
+            action="right"
+            onStart={onStart}
+            onStop={onStop}
+            isActive={activeAction === "right"}
+          />
+        </div>
+      )}
 
       {/* ── Motor calibration sliders ─────────────────────────────────────── */}
       <div
@@ -1283,49 +1328,103 @@ function ControlsSection({
         style={{ minWidth: 72, minHeight: 52 }}
       />
 
-      {/* ── Vertical: up / down ───────────────────────────────────────────── */}
-      <div
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          gap: 4,
-          flexShrink: 0,
-        }}
-      >
-        <ControlButton
-          id="pilot-btn-up"
-          label={dict.pilot.up}
-          action="up"
-          onStart={onStart}
-          onStop={onStop}
-          isActive={activeAction === "up"}
-          style={{ minWidth: 44, minHeight: 36 }}
+      {/* ── Vertical control: up/down buttons (Basic) or lever (Advanced) ─── */}
+      {isAdvanced ? (
+        <Lever
+          label={dict.pilot.leverLabel}
+          value={leverValue}
+          onChange={onLeverChange}
+          disabled={disabled}
         />
-        <ControlButton
-          id="pilot-btn-down"
-          label={dict.pilot.down}
-          action="down"
-          onStart={onStart}
-          onStop={onStop}
-          isActive={activeAction === "down"}
-          style={{ minWidth: 44, minHeight: 36 }}
-        />
-      </div>
+      ) : (
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: 4,
+            flexShrink: 0,
+          }}
+        >
+          <ControlButton
+            id="pilot-btn-up"
+            label={dict.pilot.up}
+            action="up"
+            onStart={onStart}
+            onStop={onStop}
+            isActive={activeAction === "up"}
+            style={{ minWidth: 44, minHeight: 36 }}
+          />
+          <ControlButton
+            id="pilot-btn-down"
+            label={dict.pilot.down}
+            action="down"
+            onStart={onStart}
+            onStop={onStop}
+            isActive={activeAction === "down"}
+            style={{ minWidth: 44, minHeight: 36 }}
+          />
+        </div>
+      )}
 
-      {/* ── Hint (keyboard map, or spectator explanation) ─────────────────── */}
+      {/* ── Right column: preset toggle + hint ────────────────────────────── */}
       <div
         style={{
           marginLeft: "auto",
-          fontSize: 9,
-          letterSpacing: "0.1em",
-          textTransform: "uppercase",
-          color: "var(--d-text-dim)",
-          textAlign: "right",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "flex-end",
+          gap: 6,
           flexShrink: 0,
         }}
-        aria-label="Controls hint"
       >
-        {hint}
+        {/* Preset toggle. Shows the name of the preset you'd switch TO, so the
+            button reads as an action. Disabled is not applied here on purpose:
+            a spectator can still preview both layouts. */}
+        <button
+          id="pilot-preset-toggle"
+          onClick={onTogglePreset}
+          aria-label={dict.pilot.switchPreset}
+          aria-pressed={isAdvanced}
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 6,
+            padding: "5px 10px",
+            borderRadius: 6,
+            fontSize: 9,
+            fontWeight: 500,
+            letterSpacing: "0.1em",
+            textTransform: "uppercase",
+            cursor: "pointer",
+            background: isAdvanced
+              ? "rgba(26,110,181,0.25)"
+              : "var(--d-card)",
+            border: `0.5px solid ${
+              isAdvanced ? "var(--d-blue-bright)" : "var(--d-border-bright)"
+            }`,
+            color: isAdvanced ? "#e0f0ff" : "var(--d-text-muted)",
+            transition: "background 0.15s, border-color 0.15s, color 0.15s",
+          }}
+        >
+          {isAdvanced ? dict.pilot.presetAdvanced : dict.pilot.presetBasic}
+          <span aria-hidden="true" style={{ opacity: 0.6 }}>
+            ⇄
+          </span>
+        </button>
+
+        {/* Hint (keyboard map, or spectator explanation) */}
+        <div
+          style={{
+            fontSize: 9,
+            letterSpacing: "0.1em",
+            textTransform: "uppercase",
+            color: "var(--d-text-dim)",
+            textAlign: "right",
+          }}
+          aria-label="Controls hint"
+        >
+          {hint}
+        </div>
       </div>
     </section>
   );
@@ -1356,6 +1455,7 @@ export function PilotHUD({ rov, lang, dict }: PilotHUDProps) {
     logs,
     subscribeVideoFrame,
     sendCommand,
+    sendAxes,
     sendMotorLimit,
     disconnect: wsDisconnect,
   } = useROVConnection(rov.token);
@@ -1368,6 +1468,16 @@ export function PilotHUD({ rov, lang, dict }: PilotHUDProps) {
   // ── UI state ────────────────────────────────────────────────────────────────
   const [activeCamera, setActiveCamera] = useState<CameraId>("cam1");
   const [activeAction, setActiveAction] = useState<RovAction | null>(null);
+
+  // Which control tier is active: the on/off button pad, or the analog
+  // joystick + lever. Defaults to the familiar Basic pad.
+  const [controlPreset, setControlPreset] = useState<ControlPreset>("basic");
+
+  // Advanced preset live state. The lever value drives the vertical control's
+  // fill and does NOT spring back, so it is React state. The joystick's
+  // horizontal vector springs back on release, so it only lives in a ref
+  // (below) and never needs to trigger a re-render.
+  const [leverValue, setLeverValue] = useState(0);
 
   // Per-motor max-thrust caps. These are calibration, not movement: the pilot
   // owns them by dragging the sliders, and they hold their value regardless of
@@ -1388,28 +1498,107 @@ export function PilotHUD({ rov, lang, dict }: PilotHUDProps) {
     [sendMotorLimit]
   );
 
+  // Advanced-preset drive state kept in refs (no re-render on every move):
+  //  - the joystick's live surge/sway vector (springs back to 0 on release)
+  //  - the lever's live heave value (mirrors leverValue state)
+  //  - the command last emitted from the analog vector, so we only send a new
+  //    `command` when the dominant direction actually changes (edge-triggered,
+  //    like the keyboard; protocol section 3.1).
+  const joyVecRef = useRef({ x: 0, y: 0 });
+  const leverRef = useRef(0);
+  const lastAdvancedCmdRef = useRef<DefaultAction | null>(null);
+
   // ── Action callbacks ────────────────────────────────────────────────────────
   /**
-   * Called when a control button is pressed or a key is held.
-   * Updates the active action visually and sends it to the relay once
-   * (commands are edge-triggered on the wire).
+   * Called when a control button is pressed or a key is held (Basic preset).
+   * Sends the named `command` and, alongside it, the equivalent full-deflection
+   * `axes` vector, so the ROV moves whether its firmware reads commands or axes
+   * (the pilot's dual-send idea; protocol sections 3.1 and 3.2). Commands are
+   * edge-triggered, so each is sent once.
    */
   const handleActionStart = useCallback(
     (action: DefaultAction) => {
       setActiveAction(action);
       sendCommand(action);
+      sendAxes(commandToAxes(action));
     },
-    [sendCommand]
+    [sendCommand, sendAxes]
   );
 
   /**
-   * Called when a control button is released or all keys are lifted.
-   * Sends a 'stop' command and clears the active action highlight.
+   * Called when a control button is released or all keys are lifted (Basic).
+   * Sends a 'stop' command plus an all-zero `axes`, and clears the highlight.
    */
   const handleActionStop = useCallback(() => {
     setActiveAction(null);
     sendCommand("stop");
-  }, [sendCommand]);
+    sendAxes({ x: 0, y: 0, z: 0, yaw: 0 });
+  }, [sendCommand, sendAxes]);
+
+  // ── Advanced preset (joystick + lever) ────────────────────────────────────────
+  /**
+   * Push the current combined analog vector (joystick surge/sway + lever heave)
+   * to the ROV as `axes`, and, when the dominant direction has changed, also
+   * send the most equivalent `command` so command-reading firmware still moves
+   * (protocol section 3.2). The command is edge-triggered off axesToCommand, so
+   * it is sent once per change, mirroring the keyboard's behaviour.
+   */
+  const emitAdvanced = useCallback(() => {
+    const { x, y } = joyVecRef.current;
+    const z = leverRef.current;
+    const axes: AxesInput = { x, y, z, yaw: 0 };
+    sendAxes(axes);
+
+    const cmd = axesToCommand(axes);
+    if (cmd !== lastAdvancedCmdRef.current) {
+      lastAdvancedCmdRef.current = cmd;
+      sendCommand(cmd);
+      // Reflect the resolved direction in the shared active-action highlight
+      // (null for "stop" so nothing lights up at neutral).
+      setActiveAction(cmd === "stop" ? null : cmd);
+    }
+  }, [sendAxes, sendCommand]);
+
+  /** Joystick moved: store the clamped surge/sway vector and emit. */
+  const handleJoystickChange = useCallback(
+    (x: number, y: number) => {
+      joyVecRef.current = { x, y };
+      emitAdvanced();
+    },
+    [emitAdvanced]
+  );
+
+  /** Joystick released and recentered: zero the horizontal vector and emit. */
+  const handleJoystickRelease = useCallback(() => {
+    joyVecRef.current = { x: 0, y: 0 };
+    emitAdvanced();
+  }, [emitAdvanced]);
+
+  /** Lever moved: store the heave value (state + ref) and emit. */
+  const handleLeverChange = useCallback(
+    (z: number) => {
+      leverRef.current = z;
+      setLeverValue(z);
+      emitAdvanced();
+    },
+    [emitAdvanced]
+  );
+
+  /**
+   * Flip between the Basic and Advanced presets. Switching is a clean handoff:
+   * bring the ROV to neutral (stop + zero axes) and reset the advanced controls,
+   * so a held direction in one preset never carries into the other.
+   */
+  const handleTogglePreset = useCallback(() => {
+    sendCommand("stop");
+    sendAxes({ x: 0, y: 0, z: 0, yaw: 0 });
+    joyVecRef.current = { x: 0, y: 0 };
+    leverRef.current = 0;
+    lastAdvancedCmdRef.current = null;
+    setLeverValue(0);
+    setActiveAction(null);
+    setControlPreset((p) => (p === "basic" ? "advanced" : "basic"));
+  }, [sendCommand, sendAxes]);
 
   // ── Keyboard controls ───────────────────────────────────────────────────────
   useKeyboardControls({
@@ -1420,8 +1609,11 @@ export function PilotHUD({ rov, lang, dict }: PilotHUDProps) {
         handleActionStart(action);
       }
     },
-    // Spectators watch; they don't get to drive from the keyboard either.
-    enabled: !isSpectator,
+    // Keyboard driving belongs to the Basic preset (its on/off keys map to the
+    // button pad). In Advanced mode the joystick and lever own the drive, so
+    // WASD is suspended to avoid the two input paths fighting. Spectators watch
+    // and don't get to drive from the keyboard either.
+    enabled: !isSpectator && controlPreset === "basic",
   });
 
   // ── Disconnect handler ──────────────────────────────────────────────────────
@@ -1505,13 +1697,25 @@ export function PilotHUD({ rov, lang, dict }: PilotHUDProps) {
           aria-disabled={isSpectator}
         >
           <ControlsSection
+            preset={controlPreset}
+            onTogglePreset={handleTogglePreset}
             activeAction={activeAction}
             onStart={handleActionStart}
             onStop={handleActionStop}
+            leverValue={leverValue}
+            onJoystickChange={handleJoystickChange}
+            onJoystickRelease={handleJoystickRelease}
+            onLeverChange={handleLeverChange}
             motorLimits={motorLimits}
             onMotorLimitChange={handleMotorLimitChange}
             disabled={isSpectator}
-            hint={isSpectator ? dict.pilot.spectatorHint : dict.pilot.keyboardHint}
+            hint={
+              isSpectator
+                ? dict.pilot.spectatorHint
+                : controlPreset === "advanced"
+                ? dict.pilot.advancedHint
+                : dict.pilot.keyboardHint
+            }
             dict={dict}
           />
         </div>
