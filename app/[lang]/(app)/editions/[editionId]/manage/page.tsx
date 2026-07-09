@@ -241,6 +241,8 @@ export default async function ManageEditionPage({
                 copyBtn: dict.teaching.copyBtn,
                 copiedBtn: dict.teaching.copiedBtn,
                 projectBtn: dict.teaching.projectBtn,
+                clearBtn: dict.teaching.clearBtn,
+                clearingCode: dict.teaching.clearingCode,
                 errorNotAuthorized: dict.teaching.errorNotAuthorized,
                 errorEditionNotFound: dict.teaching.errorEditionNotFound,
                 errorGeneric: dict.teaching.errorGeneric,

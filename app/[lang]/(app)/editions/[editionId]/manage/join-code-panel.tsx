@@ -47,6 +47,8 @@ interface JoinCodePanelProps {
     copyBtn: string;
     copiedBtn: string;
     projectBtn: string;
+    clearBtn: string;
+    clearingCode: string;
     errorNotAuthorized: string;
     errorEditionNotFound: string;
     errorGeneric: string;
@@ -59,6 +61,12 @@ interface JoinCodePanelProps {
  * keyboard layout, with no lookalike or case confusion at all.
  */
 const CODE_LENGTH = 6;
+
+/**
+ * How long a freshly applied code stays valid, in milliseconds. Set to 24
+ * hours so a code lasts a full workshop session and then expires on its own.
+ */
+const CODE_TTL_MS = 24 * 60 * 60 * 1000;
 
 function generateCode(): string {
   let code = "";
@@ -96,6 +104,7 @@ export function JoinCodePanel({
   const [justApplied, setJustApplied] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [clearing, setClearing] = useState(false);
   const [copied, setCopied] = useState(false);
 
   const shownCode = justApplied ?? currentCode;
@@ -122,9 +131,15 @@ export function JoinCodePanel({
     setError(null);
     setSaving(true);
 
+    // Codes expire 24 hours after they are applied. This is set here in the
+    // call rather than forced by the database, so a workshop code stays valid
+    // for a full session and then stops working on its own the next day.
+    const expiresAt = new Date(Date.now() + CODE_TTL_MS).toISOString();
+
     const { error: rpcError } = await supabase.rpc("rotate_join_code", {
       p_edition_id: editionId,
       p_plaintext_code: code,
+      p_expires_at: expiresAt,
     });
 
     if (rpcError) {
@@ -141,6 +156,34 @@ export function JoinCodePanel({
     setDraft(generateCode());
     setCopied(false);
     setSaving(false);
+    router.refresh();
+  };
+
+  // Clear the code entirely so nobody can join. Passing a null code to
+  // rotate_join_code sets join_code to NULL in the database, which makes
+  // join_edition reject every attempt (its NULL check raises "Invalid
+  // join code"). The expiry is cleared alongside it.
+  const handleClearCode = async () => {
+    setError(null);
+    setClearing(true);
+
+    const { error: rpcError } = await supabase.rpc("rotate_join_code", {
+      p_edition_id: editionId,
+      p_plaintext_code: null,
+    });
+
+    if (rpcError) {
+      console.error("rotate_join_code (clear) failed:", rpcError);
+      setError(errorByCode[rpcError.code] ?? labels.errorGeneric);
+      setClearing(false);
+      return;
+    }
+
+    // Drop the optimistic code so the status box falls back to the
+    // "no code yet" placeholder, then let the server refresh confirm.
+    setJustApplied(null);
+    setCopied(false);
+    setClearing(false);
     router.refresh();
   };
 
@@ -202,6 +245,15 @@ export function JoinCodePanel({
               >
                 {labels.projectBtn}
               </a>
+              {/* Clears the code so nobody can join until a new one is set */}
+              <button
+                type="button"
+                onClick={handleClearCode}
+                disabled={clearing}
+                className="px-3 py-1.5 rounded-md border border-d-red-bright text-[11px] font-medium text-[#f87171] hover:text-[#fca5a5] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {clearing ? labels.clearingCode : labels.clearBtn}
+              </button>
             </div>
           </>
         ) : (

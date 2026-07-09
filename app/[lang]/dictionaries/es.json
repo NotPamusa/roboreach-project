@@ -180,6 +180,8 @@
     "copyBtn": "Copiar",
     "copiedBtn": "¡Copiado!",
     "projectBtn": "Proyectar código",
+    "clearBtn": "Borrar código",
+    "clearingCode": "Borrando...",
     "projectHowTitle": "Cómo unirse",
     "projectStep1": "Entra en {host} e inicia sesión o crea una cuenta",
     "projectStep2": "Abre la página de Ediciones en el menú superior",

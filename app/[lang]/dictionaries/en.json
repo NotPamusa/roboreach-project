@@ -180,6 +180,8 @@
     "copyBtn": "Copy",
     "copiedBtn": "Copied!",
     "projectBtn": "Show fullscreen",
+    "clearBtn": "Clear code",
+    "clearingCode": "Clearing...",
     "projectHowTitle": "How to join",
     "projectStep1": "Go to {host} and sign in or create an account",
     "projectStep2": "Open the Editions page from the top menu",

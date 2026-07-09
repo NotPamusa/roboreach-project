@@ -180,6 +180,8 @@
     "copyBtn": "Copia",
     "copiedBtn": "Copiat!",
     "projectBtn": "Projecta el codi",
+    "clearBtn": "Esborra el codi",
+    "clearingCode": "Esborrant...",
     "projectHowTitle": "Com unir-s'hi",
     "projectStep1": "Entra a {host} i inicia sessió o crea un compte",
     "projectStep2": "Obre la pàgina d'Edicions al menú superior",
