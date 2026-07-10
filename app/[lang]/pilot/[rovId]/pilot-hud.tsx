@@ -56,6 +56,10 @@ const MjpegCanvas = dynamic(
 );
 import { useKeyboardControls } from "./hooks/use-keyboard-controls";
 import {
+  useGamepadControls,
+  type GamepadAxes,
+} from "./hooks/use-gamepad-controls";
+import {
   useROVConnection,
   type ConnectionStatus,
   type LogLine,
@@ -1155,10 +1159,13 @@ function ControlsSection({
   onSlotRelease,
   onStop,
   leverValue,
+  drivenVec,
+  drivenZ,
   onJoystickChange,
   onJoystickRelease,
   onLeverChange,
   disabled,
+  gamepadConnected,
   hint,
   lang,
   dict,
@@ -1180,6 +1187,13 @@ function ControlsSection({
   onStop: () => void;
   /** Current depth lever value (-1..+1); the lever holds it between drags. */
   leverValue: number;
+  /**
+   * External (keyboard + gamepad) horizontal deflection, mirrored onto the
+   * joystick knob so it moves for those sources when not being dragged.
+   */
+  drivenVec: { x: number; yaw: number };
+  /** External (keyboard + gamepad) heave, added to the lever handle display. */
+  drivenZ: number;
   /** Joystick moved: clamped vector (x surge, yaw turn). */
   onJoystickChange: (x: number, yaw: number) => void;
   /** Joystick released and sprung back to center. */
@@ -1188,6 +1202,8 @@ function ControlsSection({
   onLeverChange: (z: number) => void;
   /** True while spectating: the analog widgets are shown but inert. */
   disabled: boolean;
+  /** True while a game controller is connected (shows the badge). */
+  gamepadConnected: boolean;
   /** Right-aligned hint text (input map, or the spectator explanation). */
   hint: string;
   lang: string;
@@ -1248,6 +1264,7 @@ function ControlsSection({
       {config.horizontal.widget === "joystick" ? (
         <Joystick
           label={dict.pilot.joystickLabel}
+          value={drivenVec}
           onChange={onJoystickChange}
           onRelease={onJoystickRelease}
           disabled={disabled}
@@ -1301,6 +1318,7 @@ function ControlsSection({
         <Lever
           label={dict.pilot.leverLabel}
           value={leverValue}
+          driven={drivenZ}
           onChange={onLeverChange}
           disabled={disabled}
         />
@@ -1505,6 +1523,36 @@ function ControlsSection({
           </>
         )}
 
+        {/* Gamepad badge: shown while a game controller is connected */}
+        {gamepadConnected && (
+          <div
+            id="pilot-gamepad-badge"
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 5,
+              fontSize: 9,
+              fontWeight: 500,
+              letterSpacing: "0.1em",
+              textTransform: "uppercase",
+              color: "var(--d-green-bright)",
+            }}
+          >
+            {/* Bioluminescent green dot, matching the other "live" markers */}
+            <span
+              aria-hidden="true"
+              style={{
+                width: 6,
+                height: 6,
+                borderRadius: "50%",
+                background: "var(--d-green-bright)",
+                boxShadow: "0 0 5px var(--d-green-bright)",
+              }}
+            />
+            {dict.pilot.gamepad}
+          </div>
+        )}
+
         {/* Hint (input map, or spectator explanation) */}
         <div
           style={{
@@ -1601,6 +1649,15 @@ export function PilotHUD({ rov, lang, dict, customConfigs }: PilotHUDProps) {
   // between drags, so the UI must remember it across renders.
   const [leverValue, setLeverValue] = useState(0);
 
+  // The external (keyboard + gamepad) contribution to the analog widgets,
+  // mirrored back so the on-screen joystick and lever move for those sources
+  // too. drivenVec is the horizontal {x surge, yaw turn} the joystick shows
+  // when it is not being dragged; drivenZ is the heave the lever adds to its
+  // held position. Both deliberately exclude the widgets' own drag (analogRef)
+  // to avoid a feedback echo, and are set from emitState().
+  const [drivenVec, setDrivenVec] = useState({ x: 0, yaw: 0 });
+  const [drivenZ, setDrivenZ] = useState(0);
+
   // Per-motor max-thrust caps. These are calibration, not movement: the pilot
   // owns them by dragging the sliders, and they hold their value regardless of
   // which direction is being driven (protocol section 3.3).
@@ -1621,18 +1678,29 @@ export function PilotHUD({ rov, lang, dict, customConfigs }: PilotHUDProps) {
   );
 
   // ── Drive state and the unified emit path ───────────────────────────────────
-  // Every input (buttons, keys, joystick, lever) funnels into one model:
+  // Every input (buttons, keys, joystick, lever, gamepad) funnels into one
+  // model:
   //   - buttonSlotRef: the single button or key slot currently held
   //     (protocol 3.1: one command at a time; the input layers reconcile).
-  //   - analogRef: the analog widgets' live contributions. A zone is either
-  //     buttons OR analog, so the two never overlap on an axis: x and yaw
-  //     come from the pad or the joystick, z from the buttons or the lever.
+  //     Keyboard drives every zone now, including ones showing an analog
+  //     widget, so this can name a horizontal slot even under a joystick.
+  //   - analogRef: the analog widgets' own drag contributions (joystick x/yaw,
+  //     lever z).
+  //   - gamepadRef: the game controller's contribution (fixed mapping, see
+  //     use-gamepad-controls). Independent of the active config's widgets.
+  // The three simply sum per axis and clamp, so keyboard and gamepad can add
+  // to a widget's drag rather than fighting it. To close the loop visually,
+  // the external (non-drag) part of the sum is mirrored back onto the
+  // on-screen joystick and lever through drivenVec / drivenZ below, so those
+  // widgets light up and move for keyboard and gamepad the way the button pad
+  // already does.
   // Refs, not state: joystick moves arrive many times a second and must not
-  // re-render the HUD. emitState() merges both sources, streams the axes
+  // re-render the HUD. emitState() merges the sources, streams the axes
   // vector, and sends the active config's command string for the dominant
   // direction whenever that command changes (edge-triggered on the wire).
   const buttonSlotRef = useRef<ControlSlot | null>(null);
   const analogRef = useRef<Axes>({ ...NEUTRAL_AXES });
+  const gamepadRef = useRef<GamepadAxes>({ x: 0, z: 0, yaw: 0 });
   const lastCommandRef = useRef("stop");
   // Latest config for the stable callbacks below.
   const configRef = useRef(activeConfig);
@@ -1643,14 +1711,30 @@ export function PilotHUD({ rov, lang, dict, customConfigs }: PilotHUDProps) {
   const emitState = useCallback(() => {
     const button = slotAxes(buttonSlotRef.current);
     const analog = analogRef.current;
+    const pad = gamepadRef.current;
     const clamp = (v: number) => Math.min(1, Math.max(-1, v));
     const merged: Axes = {
-      x: clamp(button.x + analog.x),
+      x: clamp(button.x + analog.x + pad.x),
       y: 0,
-      z: clamp(button.z + analog.z),
-      yaw: clamp(button.yaw + analog.yaw),
+      z: clamp(button.z + analog.z + pad.z),
+      yaw: clamp(button.yaw + analog.yaw + pad.yaw),
     };
     sendAxes(merged);
+
+    // Mirror the external (keyboard + gamepad) contribution back onto the
+    // analog widgets so the joystick and lever move for those sources. The
+    // widgets own the analog part while being dragged, so it is excluded here.
+    // Functional updates with an equality bail-out keep a pure joystick or
+    // lever drag (which leaves these unchanged) from re-rendering needlessly.
+    const drivenX = clamp(button.x + pad.x);
+    const drivenYaw = clamp(button.yaw + pad.yaw);
+    setDrivenVec((prev) =>
+      prev.x === drivenX && prev.yaw === drivenYaw
+        ? prev
+        : { x: drivenX, yaw: drivenYaw }
+    );
+    const nextDrivenZ = clamp(button.z + pad.z);
+    setDrivenZ((prev) => (prev === nextDrivenZ ? prev : nextDrivenZ));
 
     // A held button names its own slot; otherwise the analog vector
     // translates to its closest one. Both resolve through the active
@@ -1723,8 +1807,11 @@ export function PilotHUD({ rov, lang, dict, customConfigs }: PilotHUDProps) {
   const handleStop = useCallback(() => {
     buttonSlotRef.current = null;
     analogRef.current = { ...NEUTRAL_AXES };
+    gamepadRef.current = { x: 0, z: 0, yaw: 0 };
     lastCommandRef.current = "stop";
     setLeverValue(0);
+    setDrivenVec({ x: 0, yaw: 0 });
+    setDrivenZ(0);
     setActiveSlot("stop");
     sendCommand("stop");
     sendAxes({ ...NEUTRAL_AXES });
@@ -1740,8 +1827,11 @@ export function PilotHUD({ rov, lang, dict, customConfigs }: PilotHUDProps) {
       if (id === activeId) return;
       buttonSlotRef.current = null;
       analogRef.current = { ...NEUTRAL_AXES };
+      gamepadRef.current = { x: 0, z: 0, yaw: 0 };
       lastCommandRef.current = "stop";
       setLeverValue(0);
+      setDrivenVec({ x: 0, yaw: 0 });
+      setDrivenZ(0);
       setActiveSlot(null);
       sendCommand("stop");
       sendAxes({ ...NEUTRAL_AXES });
@@ -1765,6 +1855,32 @@ export function PilotHUD({ rov, lang, dict, customConfigs }: PilotHUDProps) {
     keyMap,
     onSlotChange: handleKeySlotChange,
     // Spectators watch; they don't get to drive from the keyboard either.
+    enabled: !isSpectator,
+  });
+
+  // ── Gamepad controls ────────────────────────────────────────────────────────
+  // Fixed standard mapping (use-gamepad-controls), independent of the active
+  // config: the pad's contribution merges into emitState() like every other
+  // source, so renamed commands work from a controller too. The connected
+  // flag drives a small badge in the controls bar.
+  const [gamepadConnected, setGamepadConnected] = useState(false);
+
+  /** Gamepad contribution changed: store it and re-emit the merged state. */
+  const handleGamepadAxes = useCallback(
+    (axes: GamepadAxes) => {
+      gamepadRef.current = axes;
+      emitState();
+    },
+    [emitState]
+  );
+
+  useGamepadControls({
+    onAxesChange: handleGamepadAxes,
+    // The controller's B / Circle button is the same emergency all-stop as
+    // the on-screen STOP button.
+    onStop: handleStop,
+    onConnectedChange: setGamepadConnected,
+    // Spectators don't get to drive from a controller either.
     enabled: !isSpectator,
   });
 
@@ -1861,10 +1977,13 @@ export function PilotHUD({ rov, lang, dict, customConfigs }: PilotHUDProps) {
             onSlotRelease={handleSlotRelease}
             onStop={handleStop}
             leverValue={leverValue}
+            drivenVec={drivenVec}
+            drivenZ={drivenZ}
             onJoystickChange={handleJoystickChange}
             onJoystickRelease={handleJoystickRelease}
             onLeverChange={handleLeverChange}
             disabled={isSpectator}
+            gamepadConnected={gamepadConnected}
             hint={
               isSpectator
                 ? dict.pilot.spectatorHint

@@ -181,9 +181,12 @@ export function commandForSlot(
 }
 
 /**
- * Key-to-slot map for the keyboard hook. Only zones whose widget is
- * key-driven (pad / buttons) contribute: an analog widget owns its zone and
- * keyboard input for it stays off so the two input paths never fight.
+ * Key-to-slot map for the keyboard hook. Every zone contributes its keys,
+ * whichever widget it uses: the keyboard is always a valid way to drive.
+ * When a zone shows an analog widget (joystick / lever), keyboard input still
+ * works and the widget mirrors it on screen (the parent sums the sources and
+ * feeds the result back to the widget for display), so the two input paths
+ * add together instead of fighting.
  */
 export function buildKeyMap(
   config: ControlsConfig
@@ -200,8 +203,8 @@ export function buildKeyMap(
       }
     }
   };
-  if (config.horizontal.widget === "pad") add(HORIZONTAL_SLOTS);
-  if (config.vertical.widget === "buttons") add(VERTICAL_SLOTS);
+  add(HORIZONTAL_SLOTS);
+  add(VERTICAL_SLOTS);
   return map;
 }
 

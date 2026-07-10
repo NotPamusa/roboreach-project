@@ -32,12 +32,21 @@ const KNOB_TRAVEL = (RING_SIZE - KNOB_SIZE) / 2 - 2;
 
 export function Joystick({
   label,
+  value,
   onChange,
   onRelease,
   disabled,
 }: {
   /** Tracked-uppercase caption shown under the ring. */
   label: string;
+  /**
+   * External deflection to show while the pilot is NOT dragging the knob, as
+   * a clamped {x surge, yaw turn} vector. This is how keyboard and gamepad
+   * input mirror onto the stick: the parent passes whatever those sources are
+   * commanding and the knob follows it, the same way the button pad lights
+   * up. Undefined or center means the knob rests in the middle.
+   */
+  value?: { x: number; yaw: number };
   /** Fired on every knob move with the clamped vector (x surge, yaw turn). */
   onChange: (x: number, yaw: number) => void;
   /** Fired once when the knob is released and springs back to center. */
@@ -108,7 +117,25 @@ export function Joystick({
     if (dragging) release();
   };
 
-  const active = dragging && !disabled;
+  // Knob position to render. While dragging, the pointer-tracked offset (the
+  // knob must stick to the finger). When idle, the external deflection from
+  // keyboard or gamepad, so the stick mirrors whatever else is driving. Screen
+  // coordinates: right and down are positive, so a forward push (surge +1)
+  // sits at the top (down -1) and a right turn (yaw +1) sits at the right.
+  const external = value ?? { x: 0, yaw: 0 };
+  let extRight = external.yaw;
+  let extDown = -external.x;
+  const extMag = Math.hypot(extRight, extDown);
+  if (extMag > 1) {
+    extRight /= extMag;
+    extDown /= extMag;
+  }
+  const shown = dragging ? knob : { right: extRight, down: extDown };
+
+  // The ring glows while dragging and also while an external source is
+  // deflecting the stick, matching how the button pad lights up on any input.
+  const externallyDriven = !dragging && extMag > 0.001;
+  const active = (dragging || externallyDriven) && !disabled;
 
   return (
     <div
@@ -126,7 +153,7 @@ export function Joystick({
         // ring is exposed as a labelled application region whose label
         // carries the live deflection for assistive tech.
         role="application"
-        aria-label={`${label}: surge ${(-knob.down).toFixed(2)}, turn ${knob.right.toFixed(2)}`}
+        aria-label={`${label}: surge ${(-shown.down).toFixed(2)}, turn ${shown.right.toFixed(2)}`}
         aria-disabled={disabled}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
@@ -194,14 +221,15 @@ export function Joystick({
             marginLeft: -KNOB_SIZE / 2,
             marginTop: -KNOB_SIZE / 2,
             borderRadius: "50%",
-            transform: `translate(${knob.right * KNOB_TRAVEL}px, ${knob.down * KNOB_TRAVEL}px)`,
+            transform: `translate(${shown.right * KNOB_TRAVEL}px, ${shown.down * KNOB_TRAVEL}px)`,
             background:
               "radial-gradient(circle at 38% 32%, var(--d-blue-bright), var(--d-blue))",
             border: "0.5px solid var(--d-blue-bright)",
             boxShadow: "0 2px 6px rgba(0,0,0,0.5)",
-            // The spring-back animation only runs when nothing is dragging;
-            // during a drag the knob must stick to the pointer.
-            transition: dragging ? "none" : "transform 0.18s ease",
+            // No transition during a drag (the knob must stick to the pointer);
+            // otherwise a short ease so keyboard springs the knob into place and
+            // gamepad input is followed smoothly without feeling laggy.
+            transition: dragging ? "none" : "transform 0.12s ease-out",
           }}
         />
       </div>

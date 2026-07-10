@@ -289,6 +289,7 @@
     "maxThrust": "MAX THRUST",
     "keyboardHint": "WASD · SPACE/SHIFT",
     "advancedHint": "JOYSTICK · DEPTH LEVER",
+    "gamepad": "GAMEPAD CONNECTED",
     "joystickLabel": "JOYSTICK",
     "leverLabel": "DEPTH",
     "presetBasic": "BASIC",

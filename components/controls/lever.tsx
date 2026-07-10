@@ -41,6 +41,7 @@ function clampZ(v: number): number {
 export function Lever({
   label,
   value,
+  driven = 0,
   onChange,
   disabled,
 }: {
@@ -48,6 +49,15 @@ export function Lever({
   label: string;
   /** Current heave value, -1 (full dive) .. +1 (full rise). Parent owned. */
   value: number;
+  /**
+   * External heave contribution to SHOW, added to `value` for display only
+   * (clamped to the range). This is how keyboard and gamepad input mirror
+   * onto the throttle: pressing rise (space / R2) pushes the handle to the
+   * top, dive (shift / L2) to the bottom, the same way the up/down buttons
+   * light up. The pilot's own drag and keyboard-arrow math still run off
+   * `value` alone, so holding a manual position stays exact.
+   */
+  driven?: number;
   /** Fired with the new value whenever the handle moves. */
   onChange: (z: number) => void;
   /** True while spectating: the lever is shown but cannot be moved. */
@@ -135,13 +145,21 @@ export function Lever({
     commit(clampZ(next));
   };
 
-  // Handle position: value +1 sits at the top (0%), -1 at the bottom (100%).
-  const handleTopPct = ((1 - value) / 2) * 100;
+  // Position actually shown on the track: the held value plus whatever
+  // keyboard or gamepad is currently pushing, clamped. The drag and keyboard
+  // math above deliberately use `value` alone, so external input moves the
+  // handle for feedback without disturbing the pilot's held setting.
+  const shown = clampZ(value + driven);
+  // Handle position: shown +1 sits at the top (0%), -1 at the bottom (100%).
+  const handleTopPct = ((1 - shown) / 2) * 100;
   // The fill grows from the center line toward the handle. Its color says
   // which way the ROV is being asked to go: green rising, amber diving,
   // matching the design system's physical color anchors.
-  const rising = value >= 0;
+  const rising = shown >= 0;
   const fillColor = rising ? "var(--d-green-bright)" : "var(--d-amber-bright)";
+  // Light the track border while dragging or while an external source pushes
+  // the handle, mirroring how the up/down buttons highlight on any input.
+  const externallyDriven = Math.abs(driven) > 0.001;
 
   return (
     <div
@@ -178,7 +196,9 @@ export function Lever({
           borderRadius: 8,
           background: "var(--d-card)",
           border: `0.5px solid ${
-            dragging ? "var(--d-blue-bright)" : "var(--d-border-bright)"
+            dragging || externallyDriven
+              ? "var(--d-blue-bright)"
+              : "var(--d-border-bright)"
           }`,
           boxShadow: "inset 0 0 10px rgba(0,0,0,0.45)",
           cursor: disabled ? "default" : "pointer",
