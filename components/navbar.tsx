@@ -41,6 +41,7 @@ interface NavbarProps {
       myEdition: string;
       myTeam: string;
       myRovs: string;
+      editControls: string;
       teaching: string;
     };
     common: { logout: string };
@@ -102,6 +103,9 @@ export default function Navbar({ lang, dict }: NavbarProps) {
 
         {/* My ROVs — always visible, no session needed */}
         <NavItem href={`/${lang}/my-rovs`} label={dict.nav.myRovs} />
+
+        {/* Edit controls — the custom pilot controls editor */}
+        <NavItem href={`/${lang}/pilot-controls`} label={dict.nav.editControls} />
 
         {/* Teaching and Admin, staff only — also stream in */}
         <Suspense fallback={null}>

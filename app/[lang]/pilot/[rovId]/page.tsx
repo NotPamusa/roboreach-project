@@ -18,6 +18,10 @@
 import { notFound } from "next/navigation";
 import { getDictionary, hasLocale } from "../../dictionaries";
 import { createClient } from "@/lib/supabase/server";
+import {
+  type SavedControlsConfig,
+  validateControlsConfig,
+} from "@/lib/controls/config";
 import { PilotHUD } from "./pilot-hud";
 
 // ─── Bubbles layer (server-rendered) ─────────────────────────────────────────
@@ -91,7 +95,25 @@ export default async function PilotPage({
 
   if (!rov) notFound();
 
-  // 4. Render: the bubbles are absolutely positioned behind the HUD so they
+  // 4. Fetch the pilot's saved custom control configs (RLS: owner-only).
+  //    Each blob is validated here so the HUD only ever sees well-formed
+  //    configs; anything unreadable (or the table not existing yet) simply
+  //    leaves the list empty and the built-in presets still work.
+  let customConfigs: SavedControlsConfig[] = [];
+  try {
+    const { data } = await supabase
+      .from("control_configs")
+      .select("id, name, config")
+      .order("updated_at", { ascending: false });
+    customConfigs = (data ?? []).flatMap((row) => {
+      const config = validateControlsConfig(row.config);
+      return config ? [{ id: row.id, name: row.name, config }] : [];
+    });
+  } catch {
+    // Leave customConfigs empty.
+  }
+
+  // 5. Render: the bubbles are absolutely positioned behind the HUD so they
   //    animate freely across the full viewport without affecting layout flow.
   return (
     <div
@@ -111,6 +133,7 @@ export default async function PilotPage({
           rov={{ id: rov.id, name: rov.name, token: rov.token }}
           lang={lang}
           dict={dict}
+          customConfigs={customConfigs}
         />
       </div>
     </div>

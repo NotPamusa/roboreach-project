@@ -1,25 +1,41 @@
 /**
- * controls/lever.tsx
+ * components/controls/lever.tsx
  *
- * A vertical throttle lever for the Advanced control preset, driving the heave
- * (z) axis: push up to rise (z -> +1), pull down to dive (z -> -1), center is
- * neutral. Unlike the joystick it does NOT spring back on release, so a pilot
- * can hold a steady climb or descent rate hands-free, then drag it back to
- * center (or hit STOP) to stop.
+ * The analog vertical (depth) control, used by the pilot HUD (Advanced
+ * preset and custom configs) and by the controls editor's live preview.
+ * It drives the heave (z) axis: push
+ * the handle up to rise (+1), pull it down to dive (-1), center is neutral.
  *
- * Matches the deep-sea instrument look (see AGENTS.md): a dark grooved track,
- * an ocean-blue handle, tracked-uppercase caption. Custom pointer + keyboard
- * control so it reads like a submarine ballast lever. Arrow / Home / End adjust
- * it from the keyboard and are kept from bubbling to the window driving keys.
+ * Unlike the joystick, the lever HOLDS its position on release, like a real
+ * throttle: a pilot can set a steady climb or descent rate and let go. It
+ * snaps to the center when released close to it, so finding neutral by hand
+ * is easy, and the STOP button recenters it from outside through the `value`
+ * prop.
+ *
+ * Custom pointer plus keyboard control styled with the deep-sea CSS
+ * variables (see documentation/design/design-notes.md). Arrow keys nudge it,
+ * Home / End jump to full rise / full dive, Enter or Space recenter it; all
+ * of those are stopped from bubbling so they never reach the window level
+ * driving keys.
  */
 
 "use client";
 
 import { useCallback, useRef, useState } from "react";
 
-/** Clamp a value to the -1..+1 lever range. */
-function clampLever(v: number): number {
-  return Math.min(1, Math.max(-1, v));
+/** Track height in px. */
+const TRACK_HEIGHT = 104;
+/** Track width in px. */
+const TRACK_WIDTH = 34;
+/** Handle height in px. */
+const HANDLE_HEIGHT = 16;
+
+/** Released (or keyed) inside this distance of center, the lever snaps to 0. */
+const CENTER_SNAP = 0.08;
+
+/** Clamp to the lever's -1..+1 range and round to hundredths. */
+function clampZ(v: number): number {
+  return Math.round(Math.min(1, Math.max(-1, v)) * 100) / 100;
 }
 
 export function Lever({
@@ -28,32 +44,31 @@ export function Lever({
   onChange,
   disabled,
 }: {
-  /** Tracked-uppercase caption under the track. */
+  /** Tracked-uppercase caption shown under the track. */
   label: string;
-  /** Current lever value, -1 (full dive) .. +1 (full rise). */
+  /** Current heave value, -1 (full dive) .. +1 (full rise). Parent owned. */
   value: number;
-  /** Called with the new value whenever the handle moves. */
+  /** Fired with the new value whenever the handle moves. */
   onChange: (z: number) => void;
+  /** True while spectating: the lever is shown but cannot be moved. */
   disabled: boolean;
 }) {
   const trackRef = useRef<HTMLDivElement>(null);
   const [dragging, setDragging] = useState(false);
 
-  /**
-   * Map a pointer's vertical position on the track to a -1..+1 value. Top of
-   * the track is +1 (rise), bottom is -1 (dive), because screen-y grows down.
-   */
+  /** Map a pointer's vertical position to a lever value. Top of track is +1. */
   const valueFromClientY = useCallback((clientY: number): number => {
     const el = trackRef.current;
     if (!el) return 0;
     const rect = el.getBoundingClientRect();
-    const frac = (clientY - rect.top) / rect.height; // 0 at top, 1 at bottom
-    return clampLever(1 - frac * 2);
+    const fromTop = (clientY - rect.top) / rect.height; // 0 top .. 1 bottom
+    return clampZ(1 - fromTop * 2);
   }, []);
 
+  /** Report a value if it differs from the current one. */
   const commit = useCallback(
-    (v: number) => {
-      if (v !== value) onChange(v);
+    (z: number) => {
+      if (z !== value) onChange(z);
     },
     [value, onChange]
   );
@@ -61,6 +76,7 @@ export function Lever({
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (disabled) return;
     e.preventDefault();
+    // Capture the pointer so the drag keeps tracking outside the track.
     e.currentTarget.setPointerCapture(e.pointerId);
     setDragging(true);
     commit(valueFromClientY(e.clientY));
@@ -68,54 +84,62 @@ export function Lever({
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!dragging) return;
+    // Stop following a pointer whose button release we never saw.
     if (e.buttons === 0) {
-      setDragging(false);
-      e.currentTarget.releasePointerCapture?.(e.pointerId);
+      endDrag();
       return;
     }
     commit(valueFromClientY(e.clientY));
   };
 
-  const endDrag = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!dragging) return;
+  /** End the drag, snapping to neutral when the handle sits near center. */
+  const endDrag = useCallback(() => {
     setDragging(false);
-    e.currentTarget.releasePointerCapture?.(e.pointerId);
+    if (Math.abs(value) < CENTER_SNAP && value !== 0) onChange(0);
+  }, [value, onChange]);
+
+  const handlePointerEnd = () => {
+    if (dragging) endDrag();
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (disabled) return;
-    const step = e.shiftKey ? 0.2 : 0.1;
+    const step = e.shiftKey ? 0.25 : 0.1;
     let next: number;
     switch (e.key) {
       case "ArrowUp":
+      case "ArrowRight":
         next = value + step;
         break;
       case "ArrowDown":
+      case "ArrowLeft":
         next = value - step;
         break;
       case "Home":
-        next = 1;
+        next = 1; // full rise
         break;
       case "End":
-        next = -1;
+        next = -1; // full dive
         break;
       case "Enter":
       case " ":
-        next = 0; // recenter to neutral
+        next = 0; // back to neutral
         break;
       default:
-        // Any other key is left to bubble to the window driving controls.
+        // Every other key bubbles on to the window level driving handler.
         return;
     }
+    // Keep these keys from also driving the ROV or scrolling the page.
     e.preventDefault();
     e.stopPropagation();
-    commit(clampLever(Math.round(next * 100) / 100));
+    commit(clampZ(next));
   };
 
-  // Handle vertical position: value +1 -> top (0%), -1 -> bottom (100%).
-  const handleTopPct = (1 - value) / 2 * 100;
-  // The fill grows from the center line toward the handle, colored by
-  // direction (green rising, amber diving), echoing the axis's meaning.
+  // Handle position: value +1 sits at the top (0%), -1 at the bottom (100%).
+  const handleTopPct = ((1 - value) / 2) * 100;
+  // The fill grows from the center line toward the handle. Its color says
+  // which way the ROV is being asked to go: green rising, amber diving,
+  // matching the design system's physical color anchors.
   const rising = value >= 0;
   const fillColor = rising ? "var(--d-green-bright)" : "var(--d-amber-bright)";
 
@@ -134,6 +158,7 @@ export function Lever({
         role="slider"
         tabIndex={disabled ? -1 : 0}
         aria-label={label}
+        aria-orientation="vertical"
         aria-valuenow={Math.round(value * 100)}
         aria-valuemin={-100}
         aria-valuemax={100}
@@ -141,14 +166,15 @@ export function Lever({
         aria-disabled={disabled}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
-        onPointerUp={endDrag}
-        onPointerCancel={endDrag}
-        onLostPointerCapture={() => setDragging(false)}
+        onPointerUp={handlePointerEnd}
+        onPointerCancel={handlePointerEnd}
+        // Safety net for capture losses that pointerup never reports.
+        onLostPointerCapture={handlePointerEnd}
         onKeyDown={handleKeyDown}
         style={{
           position: "relative",
-          width: 34,
-          height: 100,
+          width: TRACK_WIDTH,
+          height: TRACK_HEIGHT,
           borderRadius: 8,
           background: "var(--d-card)",
           border: `0.5px solid ${
@@ -156,7 +182,7 @@ export function Lever({
           }`,
           boxShadow: "inset 0 0 10px rgba(0,0,0,0.45)",
           cursor: disabled ? "default" : "pointer",
-          touchAction: "none",
+          touchAction: "none", // we own the drag on touch, no page scroll
           outline: "none",
           transition: "border-color 0.15s",
         }}
@@ -171,18 +197,17 @@ export function Lever({
             top: "50%",
             height: 0.5,
             background: "var(--d-border-bright)",
-            transform: "translateY(-50%)",
             pointerEvents: "none",
           }}
         />
-        {/* Fill from center to the handle, direction-colored */}
+
+        {/* Fill from the center line to the handle, direction colored */}
         <div
           aria-hidden="true"
           style={{
             position: "absolute",
             left: 6,
             right: 6,
-            // Anchor at the center line; height grows toward the handle.
             top: rising ? `${handleTopPct}%` : "50%",
             height: `${Math.abs(handleTopPct - 50)}%`,
             background: fillColor,
@@ -192,7 +217,8 @@ export function Lever({
             pointerEvents: "none",
           }}
         />
-        {/* Handle */}
+
+        {/* The handle */}
         <div
           aria-hidden="true"
           style={{
@@ -200,8 +226,8 @@ export function Lever({
             left: 3,
             right: 3,
             top: `${handleTopPct}%`,
-            height: 16,
-            marginTop: -8,
+            height: HANDLE_HEIGHT,
+            marginTop: -HANDLE_HEIGHT / 2,
             borderRadius: 4,
             background:
               "linear-gradient(180deg, var(--d-blue-bright), var(--d-blue))",
@@ -211,6 +237,8 @@ export function Lever({
           }}
         />
       </div>
+
+      {/* Tracked-uppercase caption, matching the HUD's section labels */}
       <span
         style={{
           fontSize: 9,

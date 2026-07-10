@@ -1,65 +1,38 @@
 /**
  * hooks/use-keyboard-controls.ts
  *
- * Keyboard bindings for the pilot HUD.
+ * Keyboard bindings for the pilot HUD, driven by the active controls config
+ * (lib/controls/config.ts): the caller passes a key-to-slot map built from
+ * the config, so rebound keys and renamed commands work without touching
+ * this hook.
  *
  * Hold-to-move semantics with last-pressed-wins reconciliation, as described
  * in documentation/ws-communication/protocol.md section 3.1: the wire carries
  * exactly one active action at a time, so this input layer tracks which keys
- * are physically held and resolves them to a single action.
- *   - On keydown, the new key's action becomes active (last pressed wins)
+ * are physically held and resolves them to a single direction slot.
+ *   - On keydown, the new key's slot becomes active (last pressed wins)
  *   - On keyup, control falls back to the most recently pressed key that is
- *     still held, or "stop" when none remain
- *
- * Key map (the defaults; a future customization page may remap these):
- *   W / ArrowUp    -> forward
- *   S / ArrowDown  -> backward
- *   A / ArrowLeft  -> left
- *   D / ArrowRight -> right
- *   Space          -> up
- *   Shift          -> down
+ *     still held, or null (neutral) when none remain
  *
  * Deduplication: the held-keys list doubles as protection against OS-level
- * key-repeat, so holding a key fires its action exactly once (edge-triggered,
+ * key-repeat, so holding a key fires its slot exactly once (edge-triggered,
  * per the protocol).
  */
 
 "use client";
 
 import { useEffect, useRef } from "react";
-import type { DefaultAction } from "@/relay/types";
-
-/** Maps a KeyboardEvent.key value to a default action (or null if unmapped). */
-function keyToAction(key: string): DefaultAction | null {
-  switch (key) {
-    case "w":
-    case "W":
-    case "ArrowUp":
-      return "forward";
-    case "s":
-    case "S":
-    case "ArrowDown":
-      return "backward";
-    case "a":
-    case "A":
-    case "ArrowLeft":
-      return "left";
-    case "d":
-    case "D":
-    case "ArrowRight":
-      return "right";
-    case " ": // Space -> ascend
-      return "up";
-    case "Shift": // Either shift -> descend
-      return "down";
-    default:
-      return null;
-  }
-}
+import type { ControlSlot } from "@/lib/controls/config";
 
 interface UseKeyboardControlsOptions {
-  /** Called whenever the resolved active action changes. */
-  onAction: (action: DefaultAction) => void;
+  /**
+   * Maps KeyboardEvent.key values to direction slots. Built from the active
+   * config with buildKeyMap(). Single-character keys are matched
+   * case-insensitively (so caps lock does not strand the pilot).
+   */
+  keyMap: Record<string, ControlSlot>;
+  /** Called whenever the resolved active slot changes; null means neutral. */
+  onSlotChange: (slot: ControlSlot | null) => void;
   /** Set to false to suspend keyboard input (e.g. while spectating). */
   enabled?: boolean;
 }
@@ -69,35 +42,49 @@ interface UseKeyboardControlsOptions {
  * Safe to call unconditionally — does nothing server-side.
  */
 export function useKeyboardControls({
-  onAction,
+  keyMap,
+  onSlotChange,
   enabled = true,
 }: UseKeyboardControlsOptions): void {
   // Keys currently held, in press order, so the most recent survivor can
-  // take over when the active key is released.
+  // take over when the active key is released. Stored in canonical form
+  // (see canon below).
   const heldKeys = useRef<string[]>([]);
 
-  // The action we last told the parent about, so we never repeat the same
-  // action twice in a row (commands are edge-triggered on the wire).
-  const activeAction = useRef<DefaultAction | null>(null);
+  // The slot we last told the parent about, so we never repeat the same
+  // slot twice in a row (commands are edge-triggered on the wire).
+  const activeSlot = useRef<ControlSlot | null>(null);
 
-  // Keep a stable ref to onAction so the listeners don't need to be
-  // re-attached every time the parent re-renders. The ref is refreshed in
-  // its own effect (not during render) so the rules of hooks are respected;
-  // onActionRef.current is only read inside the key event handlers, which
-  // fire well after this effect has pointed it at the latest callback.
-  const onActionRef = useRef(onAction);
+  // Stable refs so the listeners never need re-attaching when the parent
+  // re-renders or the config changes. Refreshed in their own effect (not
+  // during render) to respect the rules of hooks; both are only read inside
+  // the key event handlers, which fire well after the effect has run.
+  const onSlotChangeRef = useRef(onSlotChange);
+  const keyMapRef = useRef(keyMap);
   useEffect(() => {
-    onActionRef.current = onAction;
+    onSlotChangeRef.current = onSlotChange;
+    keyMapRef.current = keyMap;
   });
 
   useEffect(() => {
     if (!enabled) return;
 
+    // Canonical form of a key: single characters lowercased (so "W" from
+    // caps lock matches a "w" binding), named keys ("Shift", "ArrowUp",
+    // " ") kept as-is.
+    const canon = (key: string) => (key.length === 1 ? key.toLowerCase() : key);
+
+    /** Slot bound to a key, or null. Bindings store keys in canonical form. */
+    const slotFor = (key: string): ControlSlot | null => {
+      const map = keyMapRef.current;
+      return map[key] ?? map[canon(key)] ?? null;
+    };
+
     /** Tell the parent about a change, skipping repeats. */
-    const emit = (action: DefaultAction) => {
-      if (activeAction.current === action) return;
-      activeAction.current = action === "stop" ? null : action;
-      onActionRef.current(action);
+    const emit = (slot: ControlSlot | null) => {
+      if (activeSlot.current === slot) return;
+      activeSlot.current = slot;
+      onSlotChangeRef.current(slot);
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -111,28 +98,28 @@ export function useKeyboardControls({
         return;
       }
 
-      const action = keyToAction(e.key);
-      if (!action) return;
+      const slot = slotFor(e.key);
+      if (!slot) return;
 
       // Suppress OS key-repeat: only react if this key wasn't already held
-      if (heldKeys.current.includes(e.key)) return;
-      heldKeys.current.push(e.key);
+      const k = canon(e.key);
+      if (heldKeys.current.includes(k)) return;
+      heldKeys.current.push(k);
 
       // Prevent default browser behaviour (e.g. Space scrolling the page)
       e.preventDefault();
 
-      emit(action);
+      emit(slot);
     };
 
     const handleKeyUp = (e: KeyboardEvent) => {
-      const action = keyToAction(e.key);
-      if (!action) return;
+      const k = canon(e.key);
+      if (!heldKeys.current.includes(k)) return;
+      heldKeys.current = heldKeys.current.filter((held) => held !== k);
 
-      heldKeys.current = heldKeys.current.filter((k) => k !== e.key);
-
-      // Fall back to the most recently pressed key still held, or stop.
+      // Fall back to the most recently pressed key still held, or neutral.
       const survivor = heldKeys.current[heldKeys.current.length - 1];
-      emit(survivor ? keyToAction(survivor)! : "stop");
+      emit(survivor !== undefined ? slotFor(survivor) : null);
     };
 
     window.addEventListener("keydown", handleKeyDown);
@@ -143,7 +130,7 @@ export function useKeyboardControls({
       window.removeEventListener("keyup", handleKeyUp);
       // Clear held-key state on cleanup (e.g. component unmount)
       heldKeys.current = [];
-      activeAction.current = null;
+      activeSlot.current = null;
     };
   }, [enabled]);
 }

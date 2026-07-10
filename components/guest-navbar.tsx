@@ -8,12 +8,13 @@
 
 import Link from "next/link";
 import { LanguageSwitcher } from "@/components/language-switcher";
+import NavItem from "./navbar-item";
 import { Logo } from "./logo";
 
 interface GuestNavbarProps {
   lang: string;
   dict: {
-    nav: { signIn: string };
+    nav: { myRovs: string; editControls: string; signIn: string };
   };
 }
 
@@ -27,9 +28,9 @@ export default function GuestNavbar({ lang, dict }: GuestNavbarProps) {
       }}
       aria-label="Guest navigation"
     >
-      {/* ── Logo ─────────────────────────────────────────────────────── */}
+      {/* ── Logo — leads to the public landing page for guests ───────── */}
       <Link
-        href={`/${lang}/my-rovs`}
+        href={`/${lang}`}
         className="flex items-center gap-2 pr-5 shrink-0 group"
         style={{ borderRight: "0.5px solid var(--d-border)" }}
         aria-label="RoboReach — tornar a l'inici"
@@ -39,6 +40,13 @@ export default function GuestNavbar({ lang, dict }: GuestNavbarProps) {
           RoboReach
         </span>
       </Link>
+
+      {/* ── Nav items ────────────────────────────────────────────────── */}
+      <div className="flex items-center h-full ml-1" role="list">
+        {/* My ROVs and the controls editor are open to guests too */}
+        <NavItem href={`/${lang}/my-rovs`} label={dict.nav.myRovs} />
+        <NavItem href={`/${lang}/pilot-controls`} label={dict.nav.editControls} />
+      </div>
 
       {/* ── Right rail ───────────────────────────────────────────────── */}
       <div className="ml-auto flex items-center gap-3">
