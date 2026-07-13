@@ -40,7 +40,7 @@ yarn-error.log*
 mediamtx.yml
 
 # local video files used to mock the cameras during development
-test-media/
+
 
 # vercel
 .vercel
