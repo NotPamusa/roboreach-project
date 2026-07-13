@@ -30,6 +30,9 @@ const char *WIFI_PASSWORD = "9724198721";
 const char *ROV_TOKEN = "000TestUserToken"; // this is the real token (manually set) of the "testuser" account's owned rov.
 // ---------------------
 
+const char *RELAY_HOST = "t-shirt-setback-scuba.ngrok-free.dev";
+const uint16_t RELAY_PORT = 443;
+
 // --- MOTOR PINS (LEDC / PWM) ---
 // Replace these with the GPIO numbers connected to your ESC or motor driver.
 const int PIN_MOTOR_A = 16; // left horizontal
@@ -60,7 +63,7 @@ void setup() {
   ledcAttach(PIN_MOTOR_B, 50, 16);
   ledcAttach(PIN_MOTOR_C, 50, 16);
 
-  RoboReach.begin(WIFI_SSID, WIFI_PASSWORD, ROV_TOKEN);
+  RoboReach.begin(WIFI_SSID, WIFI_PASSWORD, ROV_TOKEN, RELAY_HOST, RELAY_PORT);
 }
 
 void loop() {

@@ -62,3 +62,7 @@ firmware/*/src/config.h
 
 # vscode
 main.code-workspace
+
+#PFG
+PFG/
+

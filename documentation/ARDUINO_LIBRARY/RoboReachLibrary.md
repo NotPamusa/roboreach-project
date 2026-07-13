@@ -4,6 +4,8 @@ The RoboReach library is the piece of code students flash onto their ESP32 so th
 
 This document explains what the library is for, the decisions behind how it is built, how it works internally, and how a student actually uses it. For the wire-level details of the messages it exchanges, see the [communication protocol spec](../ws-communication/protocol.md); this library is the reference implementation of that spec's "rov" role.
 
+The motor board can also be a much cheaper ESP8266 instead of an ESP32, which is how the lowest-cost demo ROVs are built. The chip-specific details are documented separately in [ESP8266 Support](ESP8266_Support.md); this document describes the library as a whole and its examples assume an ESP32 unless stated otherwise.
+
 ## 1. Why the library exists
 
 A RoboReach ROV is an ESP32 that talks to the pilot's browser over WebSockets, relayed by a small server. Doing that from scratch means WiFi setup, a WebSocket client, JSON encoding and decoding, a registration handshake, ping replies for latency measurement, liveness heartbeats, and a safety failsafe that stops the motors if the pilot disappears. None of that is robotics, and all of it is fiddly.
