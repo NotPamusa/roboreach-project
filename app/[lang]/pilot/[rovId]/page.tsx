@@ -70,10 +70,13 @@ function BubblesLayer() {
 
 export default async function PilotPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ lang: string; rovId: string }>;
+  searchParams: Promise<{ from?: string }>;
 }) {
   const { lang, rovId } = await params;
+  const { from } = await searchParams;
 
   // 1. Locale guard
   if (!hasLocale(lang)) notFound();
@@ -113,7 +116,14 @@ export default async function PilotPage({
     // Leave customConfigs empty.
   }
 
-  // 5. Render: the bubbles are absolutely positioned behind the HUD so they
+  // 5. Build the back redirect URL safely (ensuring it is an internal path),
+  //    falling back to the personal my-rovs list.
+  let backHref = `/${lang}/my-rovs`;
+  if (from && from.startsWith("/")) {
+    backHref = from;
+  }
+
+  // 6. Render: the bubbles are absolutely positioned behind the HUD so they
   //    animate freely across the full viewport without affecting layout flow.
   return (
     <div
@@ -134,6 +144,7 @@ export default async function PilotPage({
           lang={lang}
           dict={dict}
           customConfigs={customConfigs}
+          backHref={backHref}
         />
       </div>
     </div>

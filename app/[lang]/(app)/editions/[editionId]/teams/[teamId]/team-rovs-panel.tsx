@@ -29,6 +29,7 @@ interface RovItem {
 
 interface TeamRovsPanelProps {
   teamId: string;
+  editionId: string;
   lang: string;
   rovs: RovItem[];
   /** Only team members create ROVs; staff get a read only view */
@@ -47,6 +48,7 @@ interface TeamRovsPanelProps {
 
 export function TeamRovsPanel({
   teamId,
+  editionId,
   lang,
   rovs,
   canCreate,
@@ -77,7 +79,9 @@ export function TeamRovsPanel({
     }
 
     // Straight to settings, same flow as creating a personal ROV.
-    router.push(`/${lang}/my-rovs/${data.id}/settings`);
+    // Pass ?from so the settings back arrow returns to this team page.
+    const teamPagePath = `/${lang}/editions/${editionId}/teams/${teamId}`;
+    router.push(`/${lang}/my-rovs/${data.id}/settings?from=${encodeURIComponent(teamPagePath)}`);
   };
 
   return (
@@ -119,13 +123,13 @@ export function TeamRovsPanel({
 
                 <div className="flex items-center gap-3 shrink-0">
                   <Link
-                    href={`/${lang}/pilot/${rov.id}`}
+                    href={`/${lang}/pilot/${rov.id}?from=${encodeURIComponent(`/${lang}/editions/${editionId}/teams/${teamId}`)}`}
                     className="px-3 py-1.5 rounded-md bg-d-blue hover:bg-[#182a42] border border-d-blue-bright text-[#e0f0ff] hover:text-d-text font-medium text-[11px] tracking-wider uppercase transition-colors"
                   >
                     {labels.pilotBtn}
                   </Link>
                   <Link
-                    href={`/${lang}/my-rovs/${rov.id}/settings`}
+                    href={`/${lang}/my-rovs/${rov.id}/settings?from=${encodeURIComponent(`/${lang}/editions/${editionId}/teams/${teamId}`)}`}
                     className="p-2 rounded-md border border-d-border text-d-text-muted hover:text-d-text hover:border-d-border-bright transition-all"
                     title={labels.settingsBtn}
                   >

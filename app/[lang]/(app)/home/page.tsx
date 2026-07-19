@@ -204,7 +204,7 @@ export default async function HomePage({
                     offlineLabel={dict.home.statusOffline}
                   />
                   <Link
-                    href={`/${lang}/pilot/${rov.id}`}
+                    href={`/${lang}/pilot/${rov.id}?from=${encodeURIComponent(`/${lang}/home`)}`}
                     className="inline-flex items-center px-4 py-2 rounded-md bg-d-blue hover:bg-[#182a42] text-[#e0f0ff] hover:text-d-text font-medium text-[11px] tracking-wider uppercase transition-colors"
                     style={{ border: "0.5px solid var(--d-blue-bright)" }}
                   >

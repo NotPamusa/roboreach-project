@@ -103,6 +103,9 @@ interface PilotHUDProps {
    * server-side by page.tsx. Empty for pilots who never made one.
    */
   customConfigs: SavedControlsConfig[];
+  /** Where the disconnect button returns the user to. The server resolves
+   *  this from the ?from param, falling back to the personal my-rovs list. */
+  backHref: string;
 }
 
 // Camera definitions (ids, labels and MediaMTX paths) live in
@@ -1579,7 +1582,7 @@ function ControlsSection({
  * Receives ROV name and dictionary from the server component (page.tsx)
  * and manages all interactive state locally.
  */
-export function PilotHUD({ rov, lang, dict, customConfigs }: PilotHUDProps) {
+export function PilotHUD({ rov, lang, dict, customConfigs, backHref }: PilotHUDProps) {
   const router = useRouter();
 
   // ── WebSocket connection ────────────────────────────────────────────────────
@@ -1891,8 +1894,8 @@ export function PilotHUD({ rov, lang, dict, customConfigs }: PilotHUDProps) {
    */
   const handleDisconnect = useCallback(() => {
     wsDisconnect();
-    router.push(`/${lang}/my-rovs`);
-  }, [wsDisconnect, lang, router]);
+    router.push(backHref);
+  }, [wsDisconnect, backHref, router]);
 
   // Fatal connection problems get a visible banner instead of an endless
   // "connecting" state: a relay rejection (e.g. invalid token) or the

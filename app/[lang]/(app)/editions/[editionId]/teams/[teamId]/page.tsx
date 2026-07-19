@@ -173,6 +173,7 @@ export default async function TeamDetailPage({
         <section>
           <TeamRovsPanel
             teamId={team.id}
+            editionId={editionId}
             lang={lang}
             rovs={rovs}
             canCreate={isTeamMember}
