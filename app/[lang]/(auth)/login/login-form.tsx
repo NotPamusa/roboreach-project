@@ -90,6 +90,10 @@ export function LoginForm({ lang, dict }: LoginFormProps) {
   };
 
   // ── Submit: Sign-up ────────────────────────────────────────────────────────
+  // Handles two cases:
+  //   1. Anonymous guest upgrading to a full account: uses updateUser() so the
+  //      same auth.users UUID is preserved and any ROVs stay linked.
+  //   2. Fresh visitor with no session: uses signUp() to create a new account.
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -103,30 +107,70 @@ export function LoginForm({ lang, dict }: LoginFormProps) {
     setLoading(true);
 
     try {
-      const { error } = await supabase.auth.signUp({
-        email: toEmail(username),
-        password,
-        options: {
-          // Store display name + surname in user_metadata so the
-          // handle_new_user trigger can populate the profiles table.
+      // Check whether the current session belongs to an anonymous guest.
+      const { data: { user: currentUser } } = await supabase.auth.getUser();
+      const isAnonymous = currentUser?.is_anonymous === true;
+
+      if (isAnonymous) {
+        // ── Upgrade path: convert anonymous session in-place ──────────
+        // updateUser() upgrades the existing auth.users row (setting
+        // is_anonymous = false) without changing the UUID, so the
+        // owner_user_id FK on any ROVs created as a guest still points
+        // to this same user.
+        const { error: upgradeErr } = await supabase.auth.updateUser({
+          email: toEmail(username),
+          password,
           data: {
             full_name: `${name.trim()} ${surname.trim()}`,
             name: name.trim(),
             surname: surname.trim(),
             username: username.trim().toLowerCase(),
           },
-        },
-      });
+        });
 
-      if (error) throw error;
+        if (upgradeErr) throw upgradeErr;
 
-      // Sign in immediately after sign-up so the user lands on home
-      const { error: loginErr } = await supabase.auth.signInWithPassword({
-        email: toEmail(username),
-        password,
-      });
+        // The handle_new_user trigger only fires on INSERT into auth.users,
+        // not on UPDATE, so the profile row still has the guest placeholder
+        // values. Update it directly.
+        const { error: profileErr } = await supabase
+          .from("profiles")
+          .update({
+            username: username.trim().toLowerCase(),
+            name: name.trim(),
+            surname: surname.trim(),
+          })
+          .eq("user_id", currentUser.id);
 
-      if (loginErr) throw loginErr;
+        if (profileErr) throw profileErr;
+
+      } else {
+        // ── Fresh sign-up path (no existing anonymous session) ────────
+        const { error } = await supabase.auth.signUp({
+          email: toEmail(username),
+          password,
+          options: {
+            // Store display name + surname in user_metadata so the
+            // handle_new_user trigger can populate the profiles table.
+            data: {
+              full_name: `${name.trim()} ${surname.trim()}`,
+              name: name.trim(),
+              surname: surname.trim(),
+              username: username.trim().toLowerCase(),
+            },
+          },
+        });
+
+        if (error) throw error;
+
+        // Sign in immediately after sign-up so the user lands on home
+        const { error: loginErr } = await supabase.auth.signInWithPassword({
+          email: toEmail(username),
+          password,
+        });
+
+        if (loginErr) throw loginErr;
+      }
 
       router.push(`/${lang}/home`);
       router.refresh();
