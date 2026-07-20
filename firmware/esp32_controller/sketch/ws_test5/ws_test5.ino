@@ -28,8 +28,8 @@
 
 // ── Configuration ────────────────────────────────────────────────────────────
 
-const char *ssid = "CIRS_2";
-const char *password = "9724198721";
+const char *ssid = "YourWiFiName";
+const char *password = "YourWiFiPassword";
 
 // The machine running the relay (relay/index.ts). LAN IP + port for local
 // tests; switch to beginSSL with a wss host for internet tests.
@@ -37,7 +37,7 @@ const char *relay_host = "192.168.3.149";
 const uint16_t relay_port = 3001;
 
 // The ROV's 16 character token from the ROV settings page.
-const char *rov_token = "0eb8ed4d038e4771";
+const char *rov_token = "YourRovTokenHere";
 
 // Protocol version this sketch speaks (sent as "v" in register).
 const int PROTOCOL_VERSION = 1;

@@ -59,10 +59,10 @@ Also set one RTSP source URL per pool camera, read only by
 `relay/pool-thumbnails.ts` (the thumbnail grabber, not MediaMTX):
 
 ```bash
-POOL_CAM1_RTSP_URL=rtsp://user:<password>@84.88.154.152:12954/Streaming/Channels/102
-POOL_CAM2_RTSP_URL=rtsp://user:<password>@84.88.154.152:12954/Streaming/Channels/202
-POOL_CAM3_RTSP_URL=rtsp://user:<password>@84.88.154.152:12954/Streaming/Channels/302
-POOL_CAM4_RTSP_URL=rtsp://user:<password>@84.88.154.152:12954/Streaming/Channels/402
+POOL_CAM1_RTSP_URL=rtsp://user:<password>@camera-host:port/Streaming/Channels/102
+POOL_CAM2_RTSP_URL=rtsp://user:<password>@camera-host:port/Streaming/Channels/202
+POOL_CAM3_RTSP_URL=rtsp://user:<password>@camera-host:port/Streaming/Channels/302
+POOL_CAM4_RTSP_URL=rtsp://user:<password>@camera-host:port/Streaming/Channels/402
 ```
 
 These are the same source URLs as the `paths` section of `mediamtx.yml`

@@ -1,12 +1,12 @@
 paths:
   cirs_cam1:
-    source: rtsp://user:<password>@84.88.154.152:12954/Streaming/Channels/102
+    source: rtsp://user:<password>@camera-host:port/Streaming/Channels/102
   cirs_cam2:
-    source: rtsp://user:<password>@84.88.154.152:12954/Streaming/Channels/202
+    source: rtsp://user:<password>@camera-host:port/Streaming/Channels/202
   cirs_cam3:
-    source: rtsp://user:<password>@84.88.154.152:12954/Streaming/Channels/302
+    source: rtsp://user:<password>@camera-host:port/Streaming/Channels/302
   cirs_cam4:
-    source: rtsp://user:<password>@84.88.154.152:12954/Streaming/Channels/402
+    source: rtsp://user:<password>@camera-host:port/Streaming/Channels/402
 
 # Hosts the browser is told it can reach WebRTC media on. Add the dev
 # machine's LAN IP to test from another device, and the server's public
@@ -19,10 +19,10 @@ webrtcAdditionalHosts: [localhost]
 # ecosystem.config.js) that pulls its own single-frame grabs directly from
 # the same RTSP sources as the "paths" above. That service is NOT
 # configured here: it reads one env var per camera from .env, e.g.
-#   POOL_CAM1_RTSP_URL=rtsp://user:<password>@84.88.154.152:12954/Streaming/Channels/102
-#   POOL_CAM2_RTSP_URL=rtsp://user:<password>@84.88.154.152:12954/Streaming/Channels/202
-#   POOL_CAM3_RTSP_URL=rtsp://user:<password>@84.88.154.152:12954/Streaming/Channels/302
-#   POOL_CAM4_RTSP_URL=rtsp://user:<password>@84.88.154.152:12954/Streaming/Channels/402
+#   POOL_CAM1_RTSP_URL=rtsp://user:<password>@camera-host:port/Streaming/Channels/102
+#   POOL_CAM2_RTSP_URL=rtsp://user:<password>@camera-host:port/Streaming/Channels/202
+#   POOL_CAM3_RTSP_URL=rtsp://user:<password>@camera-host:port/Streaming/Channels/302
+#   POOL_CAM4_RTSP_URL=rtsp://user:<password>@camera-host:port/Streaming/Channels/402
 # (same source URLs as the "paths" section above; kept as separate env vars
 # rather than reused from here because this file is MediaMTX's own config,
 # not read by any Node process.)

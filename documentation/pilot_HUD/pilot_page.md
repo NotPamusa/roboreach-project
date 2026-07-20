@@ -1,6 +1,8 @@
 # Pilot page HUD
 
-This document explains how the pilot page works.
+> **Historical document.** This is the original design brief, written before the pilot page was implemented. Everything it describes as future work now exists: the ESP32-CAM onboard feed (documentation/video/esp32_cam_design.md), the controls customization page (documentation/pilot_HUD/pilot_controls.md), keyboard and game controller input, and the camera switcher. It is kept as a record of the initial intent; for how the page actually works, follow those documents and documentation/ws-communication/protocol.md.
+
+This document describes the initial plan for the pilot page.
 
 ## Feed
 

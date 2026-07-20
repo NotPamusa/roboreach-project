@@ -21,23 +21,23 @@ All communication relies on structured JSON payloads. This ensures extensibility
 **1. Registration Phase**
 Upon connecting, every client must identify itself to the relay.
 ```json
-TO BE DECIDED
 {
   "type": "register",
-  "role": "rov",      // or "user"
-  "rovId": "ROV_TEST" // The specific submarine to link to
+  "role": "rov",
+  "token": "<the ROV's 16-character token>"
 }
 ```
 
 **2. Command Phase**
-The user sends instructions to control the ROV.
+The user sends commands to control the ROV.
 ```json
-TO BE DECIDED
 {
   "type": "command",
-  "instruction": "forward"
+  "action": "forward"
 }
 ```
+
+These are only the two simplest messages. The full message set (analog axes, telemetry, logs, ping/pong latency, video frames, and the safety rules around them) is specified in [`protocol.md`](./protocol.md), which is the authoritative reference for the protocol as implemented.
 
 ## Tools & Libraries Used
 - **PM2**: Used to keep the Node.js `ws-relay` server running persistently in the background. It allows us to view logs (`npx pm2 logs ws-relay`) and restart the server easily.

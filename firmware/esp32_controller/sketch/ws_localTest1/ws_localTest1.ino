@@ -2,8 +2,8 @@
 #include <WiFi.h>
 
 // Replace with your network credentials
-const char *ssid = "FlipperZero";
-const char *password = "ContrassenyaSegura";
+const char *ssid = "YourWiFiName";
+const char *password = "YourWiFiPassword";
 
 // Start a WebSocket server on port 81
 WebSocketsServer webSocket = WebSocketsServer(81);

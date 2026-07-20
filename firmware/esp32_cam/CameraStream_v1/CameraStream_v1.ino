@@ -21,10 +21,10 @@
 
 // --- CONFIGURATION ---
 // Fill these in with your own details:
-const char *WIFI_SSID = "CIRS_2";
-const char *WIFI_PASSWORD = "9724198721";
+const char *WIFI_SSID = "YourWiFiName";
+const char *WIFI_PASSWORD = "YourWiFiPassword";
 // Use the SAME token as your motor board, from the RoboReach website:
-const char *ROV_TOKEN = "000TestUserToken"; // this is the real token (manually set) of the "testuser" account's owned rov. 
+const char *ROV_TOKEN = "YourRovTokenHere"; // the ROV's 16-character token, generated on the ROV settings page.
 
 // The begin function also allows to specify a relay host and port.
 // By default, it connects to the RoboReach.udg.edu relay (only touch if you know what you're doing).

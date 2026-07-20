@@ -39,4 +39,5 @@ When going to the rov instance settings page, if you're creating the rov, the RO
 User can modify the rov name, rotate the token, and below, see a section with other info about the rov (online status, lock status, last_alive, locked_at...)
 User can also delete the rov with a big red button below this. When rov is deleted, user is sent back to previous page.
 
-## Pilot page: TO DO (placeholder for now, no code only plan)
+## Pilot page:
+The "PILOT ROV" button opens the fullscreen pilot HUD: live video (pool cameras plus the ROV's onboard camera), drive controls (buttons, keyboard, joystick and lever widgets, or a game controller), telemetry readouts and a firmware log console. The disconnect button safely stops the ROV and returns the user to the page they came from. The HUD is documented in documentation/pilot_HUD/pilot_controls.md, and the underlying protocol in documentation/ws-communication/protocol.md.

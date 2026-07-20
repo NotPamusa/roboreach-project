@@ -8,7 +8,7 @@ test it without the real cameras.
 
 ```
 Hikvision NVR (4 cameras, RTSP H.264 sub-streams)
-      |  rtsp://user:pass@84.88.154.152:12954/Streaming/Channels/{102,202,302,402}
+      |  rtsp://user:pass@camera-host:port/Streaming/Channels/{102,202,302,402}
       v
 MediaMTX (pull source, one path per camera: cirs_cam1..cirs_cam4)
       |  WebRTC (WHEP endpoint at :8889/{path}/whep)

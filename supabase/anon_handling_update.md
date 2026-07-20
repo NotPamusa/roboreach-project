@@ -1,3 +1,7 @@
+# Anonymous guest handling: migration plan (applied)
+
+> **Historical document.** This is the analysis and plan that led to switching guests from the raw `anon` role to Supabase Anonymous Sign-in. The changes described here have been applied to the database and the app. Kept as a record of the reasoning; the current state is documented in documentation/database/.
+
 Problem:
 1. Guest ROV read policy is too broad
 sqlCREATE POLICY "rovs: guest own anon ROV readable"

@@ -1,8 +1,8 @@
 # Communication Protocol (ESP32 ↔ Browser)
 
-This document outlines the WebSocket JSON communication protocol used between the browser, the relay server, and the ESP32 for the RoboReach project.
+> **Historical document.** This was the first draft of the protocol, kept as a record of the design process. It has been superseded by [`protocol.md`](./protocol.md), which is the authoritative spec for the protocol as implemented (different message set, `action` instead of `instruction`, analog axes, telemetry, video, and more). Do not use this document as a reference for new work.
 
-PROTOCOL AND CONVENTIONS ARE STILL WORK IN PROGRESS, PLACEHOLDER.
+This document outlines the WebSocket JSON communication protocol used between the browser, the relay server, and the ESP32 for the RoboReach project.
 
 ## Overview
 

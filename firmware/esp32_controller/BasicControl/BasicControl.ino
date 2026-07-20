@@ -24,10 +24,10 @@
 #include <RoboReach.h>
 
 // --- CONFIGURATION ---
-const char *WIFI_SSID = "CIRS_2";
-const char *WIFI_PASSWORD = "9724198721";
+const char *WIFI_SSID = "YourWiFiName";
+const char *WIFI_PASSWORD = "YourWiFiPassword";
 // Use the SAME token as your motor board, from the RoboReach website:
-const char *ROV_TOKEN = "000TestUserToken"; // this is the real token (manually set) of the "testuser" account's owned rov.
+const char *ROV_TOKEN = "YourRovTokenHere"; // the ROV's 16-character token, generated on the ROV settings page.
 // ---------------------
 
 const char *RELAY_HOST = "t-shirt-setback-scuba.ngrok-free.dev";

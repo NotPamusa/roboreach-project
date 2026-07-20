@@ -1,5 +1,7 @@
 # Chat Conversation
 
+> **Historical document.** This is the transcript of the planning conversation that shaped the pilot page before any of it was built. Some files it mentions no longer exist (for example `lib/ws/client.ts`, which evolved into the `use-rov-connection.ts` hook), and every planned phase, including the gamepad support listed as "add last", has since been implemented. Kept as a record of the design process only.
+
 Note: _This is purely the output of the chat conversation and does not contain any raw data, codebase snippets, etc. used to generate the output._
 
 ### User Input

@@ -2,8 +2,8 @@
 #include <WebSocketsClient.h> // "WebSockets" by Markus Sattler in Library Manager
 #include <WiFi.h>
 
-const char *ssid = "CIRS_2";
-const char *password = "9724198721";
+const char *ssid = "YourWiFiName";
+const char *password = "YourWiFiPassword";
 
 // TODO: Replace this with your computer's local IP address where the Relay
 // Server is running

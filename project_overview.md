@@ -1,24 +1,28 @@
-# ROV Control Platform
+# RoboReach: Project Overview
 
-A real-time web application for university students to pilot hand-built submarines from a web browser.
+A real-time web platform for piloting student-built underwater robots (ROVs) from the browser. This document is the high-level map of the system as built. Each area has its own deeper document under `documentation/`, linked throughout.
 
 ---
 
 ## Overview
 
-Students log in with credentials issued by a teacher, select an available ROV from a lobby, and pilot it live using the web browser's HUD buttons, keyboard, or joystick/game controller. Pool cameras and an onboard ROV camera stream directly to the browser. A teacher admin page handles user management and ROV oversight without requiring developer access.
+Students build a small submarine around an ESP32 (or ESP8266) and pilot it live from a fullscreen HUD in the browser: direction buttons, keyboard, joystick and depth lever widgets, or a game controller. Live video comes from four fixed pool cameras and from the ROV's own onboard camera. Telemetry and firmware log lines stream back to the pilot.
 
-Non-logged users can't access any groups or teams, or existing rovs, BUT they can access a page to create one rov instance (randomly generated name + normally generated token) related to an anonymous user session cookie in their localStorage, and pilot it just like normal users can.
+Accounts follow the shape of a real workshop:
+
+- **Teachers** create editions (workshop instances), share a join code, and manage members and teams from a management page.
+- **Students** sign up with a username and password, join an edition with the code, form teams, and register ROVs (personal or team-owned).
+- **Guests** can use the app without registering. They get a Supabase anonymous session, can create and pilot a personal ROV, and keep it if they later upgrade to a full account.
 
 ---
 
 ## Hardware
 
-- **ROV** — student-built submarine (made with some plastic tubes and tape) with 3 small motors
-- **ESP32** — microcontroller on the ROV, connects to building WiFi, drives motors
-- **ESP32-CAM** — separate chip mounted on ROV, streams first-person video
-- **Pool cameras** — fixed RTSP cameras around the pool
-- **University server** — hosts site, is in a separate location from the pool.
+- **ROV**: student-built submarine (plastic tubes and tape) with three small motors
+- **ESP32 or ESP8266**: microcontroller on the ROV, connects to the venue WiFi, drives the motors over PWM
+- **ESP32-CAM**: optional second board on the ROV, streams first-person video
+- **Pool cameras**: fixed RTSP cameras around the pool (a Hikvision NVR)
+- **University server**: hosts the site, in a separate location from the pool
 
 ---
 
@@ -26,272 +30,96 @@ Non-logged users can't access any groups or teams, or existing rovs, BUT they ca
 
 ```
 [Browser]
-    │  HTTPS / WSS (all traffic under one domain via reverse proxy)
-    ▼
-[Reverse Proxy — Caddy or university-managed]
-    ├── /          → Next.js app         (port 3000)
-    ├── /ws        → WebSocket relay     (port 3001)
-    └── /streams   → MediaMTX WebRTC     (port 8889)
-    │
-    ├── Next.js app        — UI, auth, API routes
-    ├── WebSocket relay    — Node.js process, pairs browsers with ESP32s
-    └── MediaMTX           — RTSP → WebRTC transcoder for all cameras
-    │
-    │  WebSocket (outbound from ESP32, connects to /ws)
-    ▼
-[ESP32 on building WiFi]
-    └── 3 motors via PWM
+    |  HTTPS / WSS (all traffic under one domain)
+    v
+[nginx reverse proxy]
+    |-- /          -> Next.js app         (port 3000)   UI, auth, API routes
+    |-- /ws        -> WebSocket relay     (port 3001)   pairs browsers with ESP32s
+    |-- /streams/  -> MediaMTX WebRTC     (port 8889)   RTSP to WebRTC
+    |
+    |   (reached only by server-side fetch from the Next.js app)
+    \-- pool-thumbnails                   (port 3002)   cached camera stills
+    ^
+    |  WebSocket (outbound from the ROV, connects to /ws)
+[ESP32 on venue WiFi]
+    \-- 3 motors via PWM
 ```
 
-All three services are managed by PM2 and sit behind a single reverse proxy so the browser only ever talks to one origin. See the Deployment section for proxy details.
+All four services are managed by PM2 (`ecosystem.config.js`) and sit behind a single reverse proxy so the browser only ever talks to one origin. The production setup is documented in `documentation/deployment/deployment.md`.
 
----
+> `relay/` lives alongside the Next.js app for convenience (shared TypeScript types in `relay/types.ts`), but PM2 runs it as a completely separate process. It is never imported by the Next.js runtime; the browser only imports its types.
 
 ## Stack
 
 | Layer | Choice |
 |---|---|
 | Framework | Next.js (App Router, TypeScript) |
-| Auth + Database | Supabase |
-| Styling | Tailwind CSS |
-| State Management | Zustand |
-| WebSocket Relay | Node.js (separate PM2 process) |
-| Camera Streaming | MediaMTX → WebRTC |
-| Process Management | PM2 |
-| Reverse Proxy | Caddy (or university-managed — see Deployment) |
-
----
-
-## Project Structure
-
-```
-/
-├── app/                        # Next.js App Router
-│   ├── (auth)/login/           # Login page
-│   ├── lobby/                  # ROV selection screen
-│   ├── pilot/[rovId]/          # Live control interface
-│   ├── admin/                  # Teacher dashboard
-│   └── api/                    # API routes (user management, etc.)
-├── components/
-│   ├── ui/                     # Base components (buttons, cards…)
-│   ├── joystick/               # Gamepad API + virtual touch fallback
-│   ├── video/                  # WebRTC player component
-│   └── rov/                    # ROV status cards, lock indicators
-├── lib/
-│   ├── supabase/               # client.ts + server.ts
-│   ├── stores/                 # Zustand stores (connection state, joystick)
-│   └── ws/                     # Browser WebSocket client helpers
-├── relay/                      # Separate Node process — never imported by Next.js
-│   ├── index.ts                # WebSocket server entry point
-│   ├── registry.ts             # ROV ↔ user pairing logic
-│   └── types.ts                # Shared message types
-├── supabase/
-│   └── migrations/
-├── ecosystem.config.js         # PM2: starts Next.js + relay + MediaMTX
-├── Caddyfile                   # Reverse proxy config (if managing SSL ourselves)
-└── mediamtx.yml
-```
-
-> `relay/` lives alongside the Next.js app for convenience (shared TypeScript types), but PM2 runs it as a completely separate process. It is never imported by Next.js.
+| Auth + Database | Supabase (Postgres, RLS, Realtime, anonymous sign-in) |
+| Styling | Tailwind CSS + custom deep-sea CSS variables |
+| WebSocket relay | Node.js (`ws`), separate PM2 process |
+| Camera streaming | MediaMTX (RTSP to WebRTC), ffmpeg for thumbnails |
+| Process management | PM2 |
+| Reverse proxy | nginx |
 
 ---
 
 ## Database (Supabase)
 
-**users** — managed by Supabase Auth, extended with roles via profiles
+Full schema, policies and reasoning live in `documentation/database/`. The short version:
 
-**profiles**
+- **profiles**: one row per auth user. `role` is `admin`, `teacher` or `student`, plus `username`, `name`, `surname`. Created automatically by the `handle_new_user` trigger (anonymous guests get a generated `guest_...` username).
+- **editions**: a workshop instance (name, year, location) with a join code readable by teachers through the `get_join_code` RPC, an optional expiry, and `closed` / `finished` flags.
+- **edition_members / teams / team_members**: membership and team structure, scoped per edition.
+- **rovs**: a registered submarine. Owned by either a user or a team (`owner_user_id` / `owner_team_id`). Carries the 16-character `token` (generated by a database trigger) that both the firmware and the pilot's browser use to authenticate with the relay, plus presence columns: `online`, `last_alive`, `locked`, `locked_at`.
+- **control_configs**: saved custom pilot control layouts (an opaque JSON blob validated by `lib/controls/config.ts`).
 
-| column | type | notes |
-|---|---|---|
-| id | uuid | FK → auth.users.id |
-| role | enum `('student', 'teacher')` | assigned by teacher at account creation |
-| display_name | text | |
-
-**rovs**
-
-| column | type | notes |
-|---|---|---|
-| id | text | e.g. `'rov-1'` — matches the ID flashed onto each ESP32 |
-| name | text | human label, e.g. `'Blue Sub'` |
-| locked_by | uuid nullable | FK → profiles.id |
-| locked_at | timestamptz | for detecting stale locks |
-| online | boolean | set by relay when ESP32 connects/disconnects |
-| last_ping | timestamptz | updated by relay on each ESP32 heartbeat |
-
-`online` and `last_ping` are written by the relay process (using the Supabase service role key), not by the browser. Students cannot claim a ROV that is offline.
+The presence columns are written exclusively by the relay using the service role key; the web UI just reads them (live, via Supabase Realtime). Sensitive operations (joining an edition, rotating tokens or join codes) go through SECURITY DEFINER functions rather than direct client writes.
 
 ---
 
-## User Roles
+## Piloting and arbitration
 
-| Role | Capabilities |
-|---|---|
-| Student | Log in, claim an available ROV, pilot it |
-| Teacher | All of the above + manage users, force-release any ROV |
+One ROV is piloted by one browser at a time. Arbitration lives in the relay's memory (`relay/registry.ts`): the first browser to register on a token becomes the pilot, later ones become spectators who see everything but whose control messages are dropped. When the pilot leaves, the oldest spectator is promoted. The `locked` column in Supabase only mirrors this state for the UI.
 
----
+## ROV connection flow
 
-## ROV Locking
-
-A ROV can only be controlled by one user at a time. Claiming a ROV sets `locked_by` in the database. The lock releases automatically when the user disconnects from the WebSocket relay. Teachers can force-release any ROV from the admin page.
-
----
-
-## ESP32 Connection Flow
-
-Each ESP32 has a `rovId` (e.g. `rov-1`) burned in at flash time. This ID must match a row in the `rovs` database table.
+The full wire protocol is specified in `documentation/ws-communication/protocol.md`. In outline:
 
 ```
-ESP32 powers on
-  → connects to building WiFi
-  → opens outbound WebSocket to university server (/ws)
-  → sends: { type: "register", role: "rov", rovId: "rov-1" }
-  → sends: { type: "ping" } every 5 seconds
-  → waits for motor commands
+ROV powers on
+  -> firmware (RoboReach library) joins WiFi
+  -> opens an outbound WebSocket to the relay (/ws)
+  -> sends { type: "register", role: "rov", token: "<16-char token>" }
+  -> relay validates the token against Supabase, marks the ROV online
+  -> firmware answers pings, sends telemetry/log lines, and heartbeats when idle
 
-User claims ROV in browser
-  → browser WebSocket connects to relay (/ws)
-  → sends: { type: "register", role: "user", rovId: "rov-1" }
-  → joystick input streams at ~20 Hz as: { type: "cmd", motors: { fwd, lat, vert } }
-    (values are floats in [-1, 1], mapped to PWM on the ESP32)
+Pilot opens the pilot page
+  -> browser registers with { role: "user" } and the same token
+  -> relay grants control (or spectator status) and reports rov_status
+  -> inputs stream as edge-triggered command strings plus analog axes vectors
+  -> a steady ping (about 4 per second) measures browser-to-ROV latency
+     and doubles as the keepalive for the firmware failsafe
 
-Relay forwards commands to the correct ESP32
-ESP32 sets PWM on 3 motors
-
-User disconnects → relay detects → ROV lock released → motors zeroed immediately
-ESP32 goes quiet → relay sets online: false in DB after missed pings
+Pilot leaves or drops
+  -> browser sends a stop; the relay injects a backup stop toward the ROV
+  -> if everything else fails, the firmware failsafe zeroes the motors
+     after 1 second without messages
 ```
 
----
+## Camera streams
 
-## Camera Streams
+Two independent video paths feed the pilot page (details in `documentation/video/`):
 
-MediaMTX runs on the university server and handles two stream types:
+- **Pool cameras**: MediaMTX pulls the four RTSP sub-streams from the NVR and re-serves them as WebRTC (WHEP). No transcoding, roughly 150 to 300 ms of latency. A separate `pool-thumbnails` process grabs a small still per camera every couple of seconds to feed the HUD's camera selector strip.
+- **ROV onboard camera**: the ESP32-CAM registers on the relay with the ROV's token (`role: "rovCam"`) and pushes one JPEG per binary WebSocket message. The relay fans frames out to the room's viewers with per-viewer backpressure, and the browser paints them onto a canvas.
 
-- **Pool cameras** — MediaMTX pulls from fixed RTSP sources on startup
-- **ESP32-CAM** — pushes its stream to MediaMTX when the ROV powers on
+## Environment variables
 
-Both are re-served as WebRTC for low-latency (~100–300ms) playback in the browser.
-
-```yaml
-# mediamtx.yml (credentials stored in .env, not committed to repo)
-paths:
-  cirs_cam1:
-    source: rtsp://user:<password>@84.88.154.152:12954/Streaming/Channels/102
-  cirs_cam2:
-    source: rtsp://user:<password>@84.88.154.152:12954/Streaming/Channels/202
-  cirs_cam3:
-    source: rtsp://user:<password>@84.88.154.152:12954/Streaming/Channels/302
-  cirs_cam4:
-    source: rtsp://user:<password>@84.88.154.152:12954/Streaming/Channels/402
-
-# Required for browser WebRTC connections
-webrtcAdditionalHosts: [yourserver.edu]
-allowOrigin: https://yourserver.edu
-```
-
----
-
-## Environment Variables
-
-No port or URL is hardcoded in the application. All service addresses are read from environment variables so that switching from local development to production is a one-line change per variable.
-
-```bash
-# Supabase
-NEXT_PUBLIC_SUPABASE_URL=
-NEXT_PUBLIC_SUPABASE_ANON_KEY=
-SUPABASE_SERVICE_ROLE_KEY=
-
-# Internal services (update these for production)
-NEXT_PUBLIC_WS_RELAY_URL=ws://localhost:3001
-NEXT_PUBLIC_MEDIAMTX_URL=http://localhost:8889
-WS_RELAY_PORT=3001
-
-# Camera RTSP credentials (keep out of repo)
-CAM_USER=
-CAM_PASSWORD=
-```
-
----
-
-## Running Locally
-
-```bash
-# Install dependencies
-npm install
-
-# Start Supabase locally (optional, or point to cloud project)
-npx supabase start
-
-# Run all processes via PM2
-pm2 start ecosystem.config.js
-
-# Or run individually for development
-npm run dev                      # Next.js on :3000
-npx ts-node relay/index.ts       # WebSocket relay on :3001
-./mediamtx mediamtx.yml          # MediaMTX on :8889
-```
-
----
-
-## Deployment (University Server)
-
-### What we don't know yet
-
-The university server's existing proxy configuration is not known at time of writing. **Do not install Caddy or Nginx until you have access to the server and can confirm what's already running.** Installing a second proxy can cause port conflicts.
-
-### When you get server access — ask the sysadmin:
-
-1. Is there already a reverse proxy (Nginx, Apache, HAProxy, Traefik…) in front of applications?
-2. Is SSL already terminated upstream, or does the application need to handle it?
-3. Can we run arbitrary processes on open ports (3000, 3001, 8889), or is there a firewall?
-4. Is there an existing mechanism for deploying Node.js apps (systemd, Docker, etc.)?
-
-### Likely scenarios
-
-**A) University already has a reverse proxy**
-Update their config to add three routes (or ask the sysadmin to do it). Then update the production `.env` to use the public URLs:
-```bash
-NEXT_PUBLIC_WS_RELAY_URL=wss://yourserver.edu/ws
-NEXT_PUBLIC_MEDIAMTX_URL=https://yourserver.edu/streams
-```
-No proxy setup needed on our end.
-
-**B) Server is bare (no existing proxy)**
-Install Caddy — it handles SSL certificates automatically with no manual certbot setup:
-```bash
-# Install
-curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' | sudo gpg --dearmor -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
-sudo apt install caddy
-
-# Caddyfile
-yourserver.edu {
-    handle /ws*      { reverse_proxy localhost:3001 }
-    handle /streams* { reverse_proxy localhost:8889 }
-    handle           { reverse_proxy localhost:3000 }
-}
-```
-One `caddy reload` and it's live with HTTPS.
-
-**C) SSL is already terminated upstream**
-Best case. Just deploy the three processes, confirm ports are reachable, update env vars.
-
-### Process management on the server
-
-```bash
-# Start everything
-pm2 start ecosystem.config.js
-
-# Persist across reboots
-pm2 save
-pm2 startup
-```
-
----
+No port or URL is hardcoded in the application; everything comes from `.env` (template in `.env.example`). The `NEXT_PUBLIC_*` variables are inlined into the client bundle at build time, so production values must be set before `npm run build`.
 
 ## Safety
 
-- If a user disconnects, the relay zeros all motors immediately before releasing the lock
-- If an ESP32 stops sending pings, the relay marks it offline and prevents new claims
-- Teachers can force-release any ROV from the admin page at any time
+- If the pilot disconnects, the relay immediately sends a `stop` to the ROV before releasing control.
+- The firmware failsafe zeroes all motors after 1 second without any inbound message, so the ROV stops even if the relay itself dies. The steady ping keeps an attentive but idle pilot from tripping it.
+- If the ROV goes silent, the relay terminates its socket after 15 seconds, marks it offline in Supabase, and tells the pilot through `rov_status`.
+- The STOP button (and the controller's B / Circle button) is an emergency all-stop that resets every input source to neutral.

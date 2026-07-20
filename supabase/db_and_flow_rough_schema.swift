@@ -1,5 +1,12 @@
 // @ts-nocheck
 // .swift extension used to colour text while avoiding syntax error or other error annoying highlights, since this is a documentation file
+//
+// HISTORICAL DRAFT. This was the rough schema sketch made before the database
+// was built. Several details changed in the final schema (the token is 16
+// characters, not 32; anon_session_token was dropped in favour of Supabase
+// Anonymous Sign-in; team membership lives in a team_members table). The
+// actual schema is in supabase/migrations/ and documented in
+// documentation/database/. Kept only as a record of the design process.
 
 Table auth.users { //supabase auth table
   id uuid

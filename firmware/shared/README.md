@@ -1,48 +1,11 @@
 # Shared Firmware Resources
 
-This folder is intended for shared assets, structs, or logic that may be used by both the ESP32 main controller and the ESP32-CAM module (or documented protocols for communication with the Next.js web app).
+This folder is intended for shared assets, structs, or logic that may be used by both the ESP32 main controller and the ESP32-CAM module.
 
 ## WebSocket Message Protocol
 
-All messages are JSON format objects sent over WebSockets.
+All messages exchanged between the firmware, the relay server, and the browser are JSON objects sent over WebSockets (video frames from the ESP32-CAM being the one binary exception).
 
-### 1. Registration (`register`)
-Sent by both the user (browser client) and the ROV (ESP32 main) immediately upon connecting.
+The authoritative protocol spec lives at [documentation/ws-communication/protocol.md](../../documentation/ws-communication/protocol.md). It covers registration by token, commands, analog axes, telemetry, logs, ping/pong latency, video, and the safety failsafe rules the firmware must implement.
 
-**From Browser:**
-```json
-{
-  "type": "register",
-  "role": "user",
-  "rovId": "rov-1"
-}
-```
-
-**From ROV:**
-```json
-{
-  "type": "register",
-  "role": "rov",
-  "rovId": "rov-1"
-}
-```
-
-### 2. Heartbeat (`ping`)
-Sent periodically (e.g., every 5 seconds) to maintain connection state.
-
-```json
-{
-  "type": "ping"
-}
-```
-
-### 3. Command (`command`)
-Sent by the user (browser) to command movement. The relay forwards this to the matching ROV.
-
-```json
-{
-  "type": "command",
-  "instruction": "forward" | "backward" | "left" | "right" | "up" | "down" | "stop"
-}
-```
-
+In practice students never touch the wire format directly: the RoboReach Arduino library (`firmware/RoboReachLIBRARY/RoboReach/`) implements the whole protocol behind a Serial-like API. See [documentation/ARDUINO_LIBRARY/RoboReachLibrary.md](../../documentation/ARDUINO_LIBRARY/RoboReachLibrary.md).
