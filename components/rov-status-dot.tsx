@@ -40,15 +40,12 @@ export function RovStatusDot({
           filter: `id=eq.${rovId}`,
         },
         (payload: { new: { online?: boolean } | null }) => {
-          console.log(`[Realtime] Received UPDATE payload for ROV ${rovId}:`, payload);
           if (payload.new && typeof payload.new.online === "boolean") {
             setOnline(payload.new.online);
           }
         }
       )
-      .subscribe((status) => {
-        console.log(`[Realtime] Subscription status for ROV ${rovId}:`, status);
-      });
+      .subscribe();
 
     return () => {
       supabase.removeChannel(channel);

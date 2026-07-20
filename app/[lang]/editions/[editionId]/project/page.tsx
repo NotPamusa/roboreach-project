@@ -9,10 +9,11 @@
  * It lives outside the (app) route group on purpose, like the pilot
  * page, so it renders without the navbar and uses the whole screen.
  *
- * The tutorial images in /public/tutorial/ are placeholders. Replace
- * each join-step-N.svg with a real annotated screenshot (arrows added
- * by hand) and update the "steps" array below if the file names or
- * extensions change.
+ * The tutorial images live in /public/tutorial/ as annotated
+ * screenshots. Screenshots show localized UI, so each step first looks
+ * for join-step-N-{lang}.png and falls back to the language-neutral
+ * join-step-N.png when no localized capture exists for the current
+ * locale (see stepImage below).
  *
  * Access mirrors the manage page: students are sent to the student
  * facing edition page, and get_join_code() re-checks the caller's role
@@ -81,8 +82,8 @@ export default async function ProjectJoinCodePage({
 
   // One caption and one screenshot per tutorial step. Screenshots show
   // localized UI, so the file name carries the current locale
-  // (join-step-N-{lang}.png). Falls back to the language-neutral SVG
-  // placeholder for any step that doesn't have a real screenshot yet.
+  // (join-step-N-{lang}.png), falling back to the language-neutral
+  // join-step-N.png for locales without their own capture.
   const stepImage = (step: number) => {
     const localized = `join-step-${step}-${lang}.png`;
     const onDisk = existsSync(join(process.cwd(), "public", "tutorial", localized));

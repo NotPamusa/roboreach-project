@@ -23,10 +23,12 @@
  * end-to-end pongs). Latency is the full browser ↔ ROV round trip.
  *
  * Video: the feed is a live WebRTC (WHEP) stream of the selected pool camera
- * served by MediaMTX. See documentation/video/pool_cameras.md.
+ * served by MediaMTX (see documentation/video/pool_cameras.md), or the ROV's
+ * onboard camera whose JPEG frames arrive on the relay socket.
  *
- * Still to come:
- *   Phase 6 — Gamepad input (the axes API is already exposed by the hook)
+ * Input sources: on-screen buttons and widgets, keyboard
+ * (use-keyboard-controls) and game controllers (use-gamepad-controls), all
+ * merged through one emit path so they can be used interchangeably.
  */
 
 "use client";
@@ -1919,11 +1921,10 @@ export function PilotHUD({ rov, lang, dict, customConfigs, backHref }: PilotHUDP
       `}</style>
 
       {/*
-        Root: full viewport, no scroll.
-        CSS grid — 3 rows:
-          [header  ] — 44px fixed
-          [content ] — flex row: video + map
-          [controls] — fixed height
+        Root: full viewport, no scroll. A flex column of three rows:
+          [header]   fixed 44px
+          [feed]     fills the remaining space, overlays float on top
+          [controls] fixed height bar
       */}
       <div
         style={{

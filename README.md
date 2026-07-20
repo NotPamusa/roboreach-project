@@ -109,18 +109,13 @@ Or individually during development:
 
 ```bash
 npm run dev                              # Next.js on :3000
-npx ts-node relay/index.ts               # WebSocket relay on :3001
-./bin/mediamtx mediamtx.yml              # MediaMTX on :8889
-npx ts-node relay/pool-thumbnails.ts     # thumbnail service on :3002 (optional)
+npx pm2 start ws-relay                   # WebSocket relay on :3001
+ngrok http 3001                          # Start ngrok tunnel to relay (optional, otherwise need to change .env's "NEXT_PUBLIC_WS_RELAY_URL")
+npx pm2 start mediamtx                   # MediaMTX on :8889
+npx pm2 start pool-thumbnails            # thumbnail service on :3002 (optional)
 ```
 
 In development the pilot page also shows two test camera feeds that MediaMTX can serve by looping the videos in `test-media/`, so the whole video path can be exercised without real cameras (see [documentation/video/pool_cameras.md](documentation/video/pool_cameras.md)).
-
-### Tests
-
-```bash
-npm test
-```
 
 ## Languages
 
