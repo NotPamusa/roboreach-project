@@ -1,16 +1,16 @@
 -- =============================================================================
--- RoboReach — Initial Database Schema
+-- RoboReach: Initial Database Schema
 -- Migration: 000_initial_schema.sql
 --
 -- This file creates every table, type, index, trigger, and RLS policy that
 -- makes up the first version of the RoboReach database.
 --
--- Execution order matters — dependencies (types, parent tables) come first.
+-- Execution order matters, so dependencies (types, parent tables) come first.
 -- =============================================================================
 
 
 -- =============================================================================
--- SECTION 0 — Extensions
+-- SECTION 0: Extensions
 -- These must be enabled before anything else because types and functions below
 -- depend on them.
 -- =============================================================================
@@ -26,7 +26,7 @@ CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
 
 -- =============================================================================
--- SECTION 1 — Custom Enum Types
+-- SECTION 1: Custom Enum Types
 -- =============================================================================
 
 -- role_type: the global role assigned to every authenticated user.
@@ -39,7 +39,7 @@ CREATE TYPE public.role_type AS ENUM ('admin', 'teacher', 'student');
 
 
 -- =============================================================================
--- SECTION 2 — Tables
+-- SECTION 2: Tables
 -- =============================================================================
 
 -- -----------------------------------------------------------------------------
@@ -77,7 +77,7 @@ CREATE TABLE public.profiles (
 COMMENT ON TABLE  public.profiles IS
     'One profile row per authenticated Supabase user. Created via trigger on auth.users.';
 COMMENT ON COLUMN public.profiles.role IS
-    'Global platform role: admin, teacher, or student. Never guest — guests are unauthenticated.';
+    'Global platform role: admin, teacher, or student. Never guest, since guests are unauthenticated.';
 COMMENT ON COLUMN public.profiles.username IS
     'Unique, alphanumeric login handle. Must match ^[a-zA-Z0-9_-]{3,32}$.';
 
@@ -94,7 +94,7 @@ COMMENT ON COLUMN public.profiles.username IS
 -- RLS: basic edition metadata (year, name, location, closed flag) is readable
 --      by everyone (anon + authenticated) so students can browse and find theirs.
 --      The join_code (hash) and join_code_expires_at are only visible to
---      teachers and admins — students never need to see the hash.
+--      teachers and admins. Students never need to see the hash.
 -- -----------------------------------------------------------------------------
 CREATE TABLE public.editions (
     id          UUID        PRIMARY KEY DEFAULT uuid_generate_v4(),
@@ -125,7 +125,7 @@ CREATE TABLE public.editions (
     join_code_expires_at    TIMESTAMPTZ,-- NULL = no expiry
 
     -- finished: set by teacher/admin once the edition programme has ended.
-    --           Purely informational — does not block any operations by itself.
+    --           Purely informational, does not block any operations by itself.
     finished    BOOLEAN     NOT NULL DEFAULT false,
 
     -- closed: when true, no new students can join even with a valid code.
@@ -184,7 +184,7 @@ COMMENT ON COLUMN public.edition_members.joined_at IS
 -- A group of students (typically 3-4) who build and share one ROV together.
 -- Teams are scoped to an edition so visibility is automatically edition-local.
 --
--- All members of a team can control the team ROV (one at a time — enforced by
+-- All members of a team can control the team ROV (one at a time, enforced by
 -- the relay's lock mechanism, not the DB).
 --
 -- Users can belong to multiple teams (one per edition, or even multiple within
@@ -255,7 +255,7 @@ COMMENT ON TABLE public.team_members IS
 --   - `locked`    : true while a client has an active control session.
 --   - `locked_at` : timestamp of when the lock was acquired.
 --   - Atomic conditional update pattern: .update({locked: true}).eq('locked', false)
---     — only one caller wins the race; the relay checks rows_affected == 1.
+--     Only one caller wins the race; the relay checks rows_affected == 1.
 --
 -- RLS: owner (user or team member) can read/update.
 --      Relay service uses the service-role key and bypasses RLS entirely.
@@ -270,8 +270,8 @@ CREATE TABLE public.rovs (
 
     -- 16-character opaque API token used by the ESP32 to register with the relay.
     -- Generated server-side only. Stored in plaintext here because the relay
-    -- needs to do a lookup by exact token value (no hash compare needed —
-    -- the token itself is the secret, and we control the server).
+    -- needs to do a lookup by exact token value. No hash compare is needed,
+    -- the token itself is the secret, and we control the server.
     token               TEXT        NOT NULL UNIQUE
                                     CHECK (char_length(token) = 16),
 
@@ -323,7 +323,7 @@ COMMENT ON COLUMN public.rovs.locked IS
 
 
 -- =============================================================================
--- SECTION 3 — Indexes
+-- SECTION 3: Indexes
 -- (Primary keys already create implicit B-tree indexes; these are extras.)
 -- =============================================================================
 
@@ -352,7 +352,7 @@ CREATE INDEX idx_editions_closed_finished   ON public.editions (closed, finished
 
 
 -- =============================================================================
--- SECTION 4 — Triggers & Helper Functions
+-- SECTION 4: Triggers & Helper Functions
 -- =============================================================================
 
 -- -----------------------------------------------------------------------------
@@ -462,7 +462,7 @@ COMMENT ON FUNCTION public.is_anonymous_user IS
 --   2. Edition is not closed.
 --   3. Join code is not expired (if join_code_expires_at is set).
 --   4. Plaintext code matches the stored bcrypt hash.
---   5. User is not already a member (idempotent — returns success silently).
+--   5. User is not already a member (idempotent, returns success silently).
 --
 -- On success, inserts a row into edition_members.
 -- On any failure, raises an exception with a user-facing message.
@@ -532,7 +532,7 @@ COMMENT ON FUNCTION public.join_edition IS
 -- 4.5  rotate_join_code(p_edition_id, p_plaintext_code, p_expires_at)
 --
 -- Teachers call this to generate a new join code (or set one for the first time).
--- Only teachers/admins may call it — enforced by an explicit role check inside
+-- Only teachers/admins may call it, enforced by an explicit role check inside
 -- the function AND by the RLS policy on editions.
 --
 -- Stores the bcrypt hash; the caller must display the plaintext to the teacher
@@ -562,7 +562,7 @@ BEGIN
     END IF;
 
     -- Hash the plaintext code with a fresh bcrypt salt and store it.
-    -- gen_salt('bf') generates a blowfish (bcrypt) salt — computationally expensive
+    -- gen_salt('bf') generates a blowfish (bcrypt) salt, computationally expensive
     -- by design, making brute-force attacks against a leaked hash much harder.
     UPDATE public.editions
     SET    join_code             = crypt(p_plaintext_code, gen_salt('bf')),
@@ -586,7 +586,7 @@ COMMENT ON FUNCTION public.rotate_join_code IS
 --
 -- Generates a cryptographically random 16-character alphanumeric token for a
 -- new ROV. Called from the application server (or a Supabase Edge Function)
--- when creating a ROV — never from the browser directly.
+-- when creating a ROV, never from the browser directly.
 -- -----------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.generate_rov_token()
 RETURNS TEXT
@@ -648,7 +648,7 @@ CREATE TRIGGER trg_edition_member_kicked
 
 
 -- =============================================================================
--- SECTION 5 — Row-Level Security (RLS)
+-- SECTION 5: Row-Level Security (RLS)
 --
 -- All tables have RLS enabled. Policies follow the principle of least privilege:
 -- grant the minimum access needed for each role.
@@ -730,7 +730,7 @@ CREATE POLICY "profiles: own row readable"
     USING (user_id = auth.uid());
 
 -- Members of the same edition can read each other's profile
--- (username, name, surname — needed for team-building UX).
+-- (username, name, surname, all needed for team-building UX).
 -- Admins and teachers can read any profile.
 CREATE POLICY "profiles: edition-mates or staff readable"
     ON public.profiles FOR SELECT
@@ -749,7 +749,7 @@ CREATE POLICY "profiles: edition-mates or staff readable"
     );
 
 -- A user can update only their own name, surname, and username.
--- The role column is intentionally excluded — only admins can change roles (see below).
+-- The role column is intentionally excluded, only admins can change roles (see below).
 CREATE POLICY "profiles: own row updatable"
     ON public.profiles FOR UPDATE
     TO authenticated
@@ -831,7 +831,7 @@ CREATE POLICY "edition_members: staff readable"
     USING (public.current_user_role() IN ('teacher', 'admin'));
 
 -- Students join an edition only through join_edition() (SECURITY DEFINER).
--- No direct INSERT is allowed from the client — only teachers/admins can bypass.
+-- No direct INSERT is allowed from the client, only teachers/admins can bypass.
 CREATE POLICY "edition_members: teacher/admin insert"
     ON public.edition_members FOR INSERT
     TO authenticated
@@ -1034,7 +1034,7 @@ CREATE POLICY "rovs: staff delete"
 
 
 -- =============================================================================
--- SECTION 6 — Column-Level Grants
+-- SECTION 6: Column-Level Grants
 --
 -- RLS controls which ROWS are visible; column-level grants further restrict
 -- which COLUMNS each Supabase JWT role can read or write.
@@ -1054,7 +1054,7 @@ GRANT SELECT                           ON public.profiles TO authenticated;
 GRANT UPDATE (username, name, surname, role) ON public.profiles TO authenticated;
 
 -- ── editions ──────────────────────────────────────────────────────────────────
--- join_code is a hashed secret — never sent to the browser.
+-- join_code is a hashed secret, never sent to the browser.
 -- Teachers access it only via server-side / service-role calls.
 GRANT SELECT (id, name, year, location, join_code_expires_at, finished, closed, created_at, updated_at)
     ON public.editions TO anon, authenticated;
@@ -1073,10 +1073,10 @@ GRANT UPDATE (name)          ON public.teams           TO authenticated;
 GRANT SELECT, INSERT, DELETE ON public.team_members    TO authenticated;
 
 -- ── rovs ──────────────────────────────────────────────────────────────────────
--- `token` is included for the owner so they can retrieve it once (e.g. to flash
--- their ESP32). Consider removing it from this SELECT grant and returning it
--- only at creation time via an Edge Function if you want stricter one-time-display
--- semantics.
+-- `token` is included for the owner so they can retrieve it when flashing their
+-- ESP32. A stricter one-time-display design would drop it from this grant and
+-- return it only at creation time, but the token can be rotated at any point,
+-- so repeated reads by the owner are acceptable here.
 GRANT SELECT (id, name, token, owner_user_id, owner_team_id, online, last_alive, locked, locked_at, created_at, updated_at)
     ON public.rovs TO authenticated;
 GRANT INSERT             ON public.rovs TO authenticated;
@@ -1092,7 +1092,7 @@ GRANT EXECUTE ON FUNCTION public.rotate_join_code(UUID, TEXT, TIMESTAMPTZ) TO au
 GRANT EXECUTE ON FUNCTION public.generate_rov_token()                      TO authenticated;
 -- current_user_role, is_edition_member, is_team_member are SECURITY DEFINER
 -- helper functions used only inside other SECURITY DEFINER functions and RLS
--- policies — no client-facing grant needed.
+-- policies, so no client-facing grant is needed.
 
 
 -- =============================================================================

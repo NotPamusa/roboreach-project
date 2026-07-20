@@ -24,7 +24,7 @@ There are always at least two configs available, **Basic** (the familiar
 button pad) and **Advanced** (joystick + lever). A pilot can also create,
 save, and share any number of **custom configs** on the "edit your pilot
 controls" page. Basic, Advanced, and every custom config are the exact same
-shape — the HUD does not treat them differently. Switching between them is
+shape; the HUD does not treat them differently. Switching between them is
 just switching which config object is currently active.
 
 Whichever config is active, and whichever widget the pilot is actually
@@ -60,7 +60,7 @@ contributes at full deflection.
 | `down`     | `z: -1`            | dive              |
 
 This mapping matches the protocol's axis table and the reference firmware
-(`AdvancedControl.ino`), which mixes `x`, `z`, and `yaw` — turning is what
+(`AdvancedControl.ino`), which mixes `x`, `z`, and `yaw`. Turning is what
 `left`/`right` means for a three-motor ROV that cannot strafe. The `y`
 (sway/strafe) axis is left neutral by every built-in and custom config; it
 exists on the wire for a future vectored-thrust ROV but nothing in the HUD
@@ -68,7 +68,7 @@ drives it today.
 
 Slot physics is intentionally **not** part of the editable config. A
 student can rename `forward`'s command string to `"endavant"`, but the
-slot still means "surge +1" no matter what it's called — that's what lets
+slot still means "surge +1" no matter what it's called, and that's what lets
 a renamed button and a joystick pointing forward agree on what to send.
 
 ### 2.2 Bindings: what's actually editable
@@ -85,7 +85,7 @@ interface ControlBinding {
 
 These three fields are the entire editable surface of a config. Renaming a
 button, rebinding a key, or changing what string goes over the wire are all
-edits to a binding — nothing else about a slot can change.
+edits to a binding; nothing else about a slot can change.
 
 ### 2.3 Zones and widgets
 
@@ -110,7 +110,7 @@ A zone's widget choice is orthogonal to its bindings: swapping "pad" for
 "joystick" keeps the same labels/keys/commands sitting on the same slots,
 it just changes how the pilot interacts with them. The keys keep working
 either way, and an analog widget mirrors keyboard (and gamepad) input on
-screen — see §3.2 and §3.3.
+screen (see §3.2 and §3.3).
 
 ### 2.4 Built-ins are configs too
 
@@ -124,8 +124,8 @@ literal text the student typed instead.
 
 ### 2.5 Validation
 
-Anything that didn't originate from the HUD itself — a Supabase row, an
-imported JSON file, a share-code copy — is untrusted and passed through
+Anything that didn't originate from the HUD itself (a Supabase row, an
+imported JSON file, a share-code copy) is untrusted and passed through
 `validateControlsConfig()` before use. It enforces: schema version `1`,
 non-empty name and commands (length-capped), at most 3 keys per slot, and
 **no key bound to two slots** (a later claim on an already-used key is
@@ -139,40 +139,40 @@ the page falls back to Basic rather than rendering something broken.
 The visual controls live in `components/controls/` so both the pilot HUD
 and the editor's live preview use the exact same components:
 
-- **`ControlButton`** — hold-to-press: fires `onPress` on
+- **`ControlButton`**, hold-to-press: fires `onPress` on
   mousedown/touchstart, `onRelease` on mouseup/touchend/mouseleave. This is
   what makes STOP and the direction buttons "hold to move, release to
   stop" instead of one-shot clicks.
-- **`Joystick`** — a draggable knob in a ring, clamped to the unit circle
+- **`Joystick`**: a draggable knob in a ring, clamped to the unit circle
   (a diagonal drag never exceeds full deflection), springs back to center
   and fires `onRelease` once when let go.
-- **`Lever`** — a draggable vertical handle that, unlike the joystick,
+- **`Lever`**: a draggable vertical handle that, unlike the joystick,
   **holds its position** on release (like a real throttle), snapping to
   center only if released very close to it.
 
-All three are plain, config-agnostic React components — they know nothing
+All three are plain, config-agnostic React components; they know nothing
 about slots or the wire protocol. They just report positions and presses;
 the HUD (or the editor) decides what those mean.
 
 ### 3.2 The unified emit model
 
-Every input source — a held button, a held key, a joystick drag, a lever
-drag — funnels into one small piece of state in `pilot-hud.tsx`:
+Every input source (a held button, a held key, a joystick drag, a lever
+drag) funnels into one small piece of state in `pilot-hud.tsx`:
 
 ```
-buttonSlotRef   — the single slot currently held by a button or key,
+buttonSlotRef:  the single slot currently held by a button or key,
                   or null. Only one at a time (protocol §3.1: the wire
                   carries one command at a time).
-analogRef       — the on-screen analog widgets' own drag contribution
+analogRef:      the on-screen analog widgets' own drag contribution
                   (joystick's x/yaw, lever's z).
-gamepadRef      — the game controller's contribution (fixed mapping, §3.4).
+gamepadRef:     the game controller's contribution (fixed mapping, §3.4).
 ```
 
 `emitState()` sums all three per axis (`button + analog + gamepad`,
 clamped to ±1), sends the merged vector as `axes`, and resolves a
 "dominant slot": the held button's slot if one is held, otherwise
 whichever slot the merged vector is closest to (`dominantSlot()`, dead
-zone 0.15). That slot's `command` — from the *active config's* bindings —
+zone 0.15). That slot's `command` (from the *active config's* bindings)
 is sent only when it changes from the last one sent, keeping `command`
 edge-triggered exactly as the protocol requires. A vector inside the dead
 zone (or no button held) resolves to no slot, which always sends the
@@ -190,7 +190,7 @@ shows that deflection on its knob whenever it is not being dragged, and the
 lever adds `drivenZ` to its held handle position for display. So pressing
 `W`, or pushing the controller stick, moves the joystick knob; pressing the
 rise key (Space) or the R2 trigger lifts the lever, and the dive key
-(Shift) or L2 lowers it — the same live feedback the button pad already
+(Shift) or L2 lowers it, the same live feedback the button pad already
 gives, now on the analog widgets too. The mirror is display-only: it never
 disturbs the pilot's held lever setting or the widgets' drag math.
 
@@ -260,7 +260,7 @@ Details worth knowing:
 The STOP button always exists, on every config, and is never part of the
 editable binding set. Pressing it clears `buttonSlotRef` and `analogRef`,
 recenters the lever, and unconditionally sends `command: "stop"` plus an
-all-neutral `axes` — even if `"stop"` was already the last command sent.
+all-neutral `axes`, even if `"stop"` was already the last command sent.
 It's the one all-stop that's guaranteed to work regardless of what a
 student has renamed everything else to.
 
@@ -295,7 +295,7 @@ or a duplicate of an existing saved config. From there the student edits:
 - **Widget** per zone: a two-segment switch (`BUTTONS`/`JOYSTICK` for
   horizontal, `BUTTONS`/`LEVER` for vertical).
 
-Slot physics and the STOP button are not editable anywhere in this UI —
+Slot physics and the STOP button are not editable anywhere in this UI;
 there's no control that could reach them.
 
 ### 4.2 Live preview and the wire console
@@ -341,10 +341,10 @@ Migration: `supabase/migrations/008_control_configs.sql`.
 **Table `control_configs`**: `id`, `owner_id` (defaults to `auth.uid()`,
 so the client never sets it directly), `name`, `config jsonb` (opaque to
 the database, capped at 16 KB), `share_code` / `share_code_expires_at`
-(nullable — `NULL` means not currently shared), timestamps.
+(nullable, `NULL` means not currently shared), timestamps.
 
 **RLS**: strictly owner-only SELECT/INSERT/UPDATE/DELETE. There is no
-policy that ever lets one user read another user's row — sharing never
+policy that ever lets one user read another user's row. Sharing never
 grants row access, it goes through the two RPCs below instead, following
 the same shape as the edition join-code system
 (`documentation/database/`).

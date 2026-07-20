@@ -3,7 +3,7 @@
  *
  * Shared top navigation bar shown on all "logged-in" pages
  * (home, admin, future pages). It is NOT shown on the pilot page,
- * the landing page, or auth pages — those use their own layouts.
+ * the landing page, or auth pages, which use their own layouts.
  *
  * Structure: the outer <Navbar> is a synchronous Server Component so the
  * static chrome (logo, Home link, My ROVs link, language switcher) renders
@@ -32,7 +32,7 @@ import { signOut } from "@/app/[lang]/(auth)/actions";
 
 interface NavbarProps {
   lang: string;
-  /** Translated strings — passed from the parent server layout */
+  /** Translated strings, passed from the parent server layout */
   dict: {
     nav: {
       home: string;
@@ -60,7 +60,7 @@ function deriveInitials(username: string): string {
   return digits || "??";
 }
 
-// ── Navbar shell (synchronous — renders instantly) ───────────────────────────
+// ── Navbar shell (synchronous, renders instantly) ────────────────────────────
 
 export default function Navbar({ lang, dict }: NavbarProps) {
   return (
@@ -92,7 +92,7 @@ export default function Navbar({ lang, dict }: NavbarProps) {
 
       {/* ── Nav items ────────────────────────────────────────────────── */}
       <div className="flex items-center h-full ml-1" role="list">
-        {/* Home — always visible, no session needed */}
+        {/* Home: always visible, no session needed */}
         <NavItem href={`/${lang}/home`} label={dict.nav.home} />
 
         {/* Editions / My edition / My team depend on the user's role and
@@ -101,13 +101,13 @@ export default function Navbar({ lang, dict }: NavbarProps) {
           <RoleNavItems lang={lang} dict={dict} />
         </Suspense>
 
-        {/* My ROVs — always visible, no session needed */}
+        {/* My ROVs: always visible, no session needed */}
         <NavItem href={`/${lang}/my-rovs`} label={dict.nav.myRovs} />
 
-        {/* Edit controls — the custom pilot controls editor */}
+        {/* Edit controls: the custom pilot controls editor */}
         <NavItem href={`/${lang}/pilot-controls`} label={dict.nav.editControls} />
 
-        {/* Teaching and Admin, staff only — also stream in */}
+        {/* Teaching and Admin, staff only, also stream in */}
         <Suspense fallback={null}>
           <StaffNavItems lang={lang} dict={dict} />
         </Suspense>
@@ -115,7 +115,7 @@ export default function Navbar({ lang, dict }: NavbarProps) {
 
       {/* ── Right rail ───────────────────────────────────────────────── */}
       <div className="ml-auto flex items-center gap-3">
-        {/* Language switcher — no session needed */}
+        {/* Language switcher: no session needed */}
         <LanguageSwitcher currentLang={lang} />
 
         {/* Logout + role badge + avatar stream in; the fallback reserves
@@ -128,7 +128,7 @@ export default function Navbar({ lang, dict }: NavbarProps) {
   );
 }
 
-// ── Session-dependent pieces (async — stream in behind Suspense) ─────────────
+// ── Session-dependent pieces (async, stream in behind Suspense) ──────────────
 
 /**
  * The middle nav links whose set depends on the user's role:
@@ -184,7 +184,7 @@ async function RoleNavItems({ lang, dict }: NavbarProps) {
 
   return (
     <>
-      {/* My edition — the student's single edition, or the browse
+      {/* My edition: the student's single edition, or the browse
           page when they have none yet. The active state is muted
           on the nested team page so "My team" highlights instead. */}
       <NavItem
@@ -193,7 +193,7 @@ async function RoleNavItems({ lang, dict }: NavbarProps) {
         activeExcept={myEditionId ? `${myEditionHref}/teams` : undefined}
       />
 
-      {/* My team — the student's team page, or an explanatory
+      {/* My team: the student's team page, or an explanatory
           page (/my-team) when they are not in a team yet. */}
       <NavItem
         href={myTeamHref ?? `/${lang}/my-team`}
@@ -222,7 +222,7 @@ async function StaffNavItems({ lang, dict }: NavbarProps) {
   );
 }
 
-/** Logout button, teacher badge, and avatar — needs the profile. */
+/** Logout button, teacher badge, and avatar. Needs the profile. */
 async function IdentityRail({ lang, dict }: NavbarProps) {
   const profile = await getCachedProfile();
   if (!profile) return null;
@@ -249,7 +249,7 @@ async function IdentityRail({ lang, dict }: NavbarProps) {
         </button>
       </form>
 
-      {/* User identity — role badge + avatar circle */}
+      {/* User identity: role badge + avatar circle */}
       <div className="flex items-center gap-2">
         {/*
          * "Instrument readout" label style from the design rules:
@@ -269,7 +269,7 @@ async function IdentityRail({ lang, dict }: NavbarProps) {
         )}
 
         {/*
-         * Avatar circle — shows derived initials from the numeric
+         * Avatar circle, shows derived initials from the numeric
          * portion of the username (e.g. "u1234567" → "12").
          */}
         <Link href="#" className="hover:opacity-80 transition-opacity" aria-label={`Usuari: ${username}`} title={username}>

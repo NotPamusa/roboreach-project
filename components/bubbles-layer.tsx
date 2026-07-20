@@ -5,8 +5,8 @@
  * Positions and timings are fixed so the server renders deterministic HTML
  * (avoids hydration mismatches from Math.random() on the client).
  *
- * Previously duplicated inline in the (app) and (shared) layouts; extracted
- * here so both import the same component.
+ * Shared by the (app) and (shared) layouts so the bubbles stay identical
+ * across both.
  */
 
 export function BubblesLayer() {

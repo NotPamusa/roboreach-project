@@ -1,15 +1,15 @@
 /**
  * app/[lang]/pilot/[rovId]/pilot-hud.tsx
  *
- * The main interactive HUD for the pilot page. This is a Client Component —
+ * The main interactive HUD for the pilot page. This is a Client Component and
  * it owns all interactive state (active action, active camera, etc.).
  *
  * Architecture:
  *   page.tsx  (Server Component)
- *     └─ PilotHUD  (Client Component — this file)
- *           ├─ HudHeader          — ROV name, link indicators, latency, disconnect
- *           ├─ FeedArea           — feed + camera strip + telemetry + thrust overlays
- *           └─ ControlsSection    — drive controls + stop + config selector
+ *     └─ PilotHUD  (Client Component, this file)
+ *           ├─ HudHeader          : ROV name, link indicators, latency, disconnect
+ *           ├─ FeedArea           : feed + camera strip + telemetry + thrust overlays
+ *           └─ ControlsSection    : drive controls + stop + config selector
  *
  * Drive controls come in two presets the pilot can toggle between: Basic
  * (on/off directional buttons plus WASD) and Advanced (analog joystick and
@@ -507,7 +507,7 @@ function TelemetryPanel({
 }
 
 /**
- * FeedArea — the main middle section of the HUD.
+ * FeedArea: the main middle section of the HUD.
  *
  * Layout strategy (matches the HUD diagram):
  *   - The live video feed fills the entire available area (position: absolute; inset: 0).
@@ -517,7 +517,7 @@ function TelemetryPanel({
  *     out below as future stuff).
  *   - The telemetry + console panel is an overlay at the top-right.
  *
- * This means the feed is always maximised — nothing sits alongside it in a flex row.
+ * This means the feed is always maximised, with nothing alongside it in a flex row.
  * The feed itself is live video of the selected camera, played by whichever
  * player its kind needs: WhepPlayer (WebRTC) for the pool cameras, or
  * MjpegCanvas for the ROV's onboard camera, whose JPEG frames arrive on the
@@ -602,7 +602,7 @@ function FeedArea({
           />
         )}
 
-        {/* Subtle scanline overlay — keeps the "instrument readout" feel */}
+        {/* Subtle scanline overlay, keeps the "instrument readout" feel */}
         <div
           aria-hidden="true"
           style={{
@@ -615,7 +615,7 @@ function FeedArea({
           }}
         />
 
-        {/* Placeholder (centred) — only while the stream is not playing.
+        {/* Placeholder (centred), shown only while the stream is not playing.
             "connecting" means a WHEP session is being negotiated (or retried
             after a failure); "failed" means the camera source is down. */}
         {streamStatus !== "playing" && (
@@ -682,7 +682,7 @@ function FeedArea({
         </div>
       </div>
 
-      {/* ── Fatal error banner — centred over everything ─────────────────── */}
+      {/* ── Fatal error banner, centred over everything ──────────────────── */}
       {errorText && (
         <div
           role="alert"
@@ -710,10 +710,10 @@ function FeedArea({
         </div>
       )}
 
-      {/* ── Telemetry + console panel — overlaid top-right ───────────────── */}
+      {/* ── Telemetry + console panel, overlaid top-right ────────────────── */}
       <TelemetryPanel telemetry={telemetry} logs={logs} dict={dict} />
 
-      {/* ── Camera thumbnail strip — overlaid bottom-left ───────────────── */}
+      {/* ── Camera thumbnail strip, overlaid bottom-left ────────────────── */}
       <div
         role="group"
         aria-label="Camera selector"
@@ -792,12 +792,9 @@ function FeedArea({
         })}
       </div>
 
-      {/* ── Map panel — future stuff ─────────────────────────────────────
-          The pool map placeholder used to live in this bottom-right spot.
-          It is parked here (not deleted) until live position tracking
-          exists; the motor calibration panel below took its place. The
-          inner JSX comments were flattened to plain text so this block
-          stays one comment.
+      {/* ── Map panel, future stuff ─────────────────────────────────────
+          Pool map placeholder, kept here until live position tracking
+          exists. The motor calibration panel occupies this spot for now.
 
       <div
         aria-label="Pool map placeholder"
@@ -853,7 +850,7 @@ function FeedArea({
       </div>
       */}
 
-      {/* ── Motor calibration panel — overlaid bottom-right ──────────────
+      {/* ── Motor calibration panel, overlaid bottom-right ───────────────
           Max-thrust caps per motor (protocol section 3.3). Living here as
           a feed overlay keeps the controls bar free for the drive widgets.
           Dimmed and inert while spectating, matching the controls bar. */}
@@ -1579,7 +1576,7 @@ function ControlsSection({
 // ─── Main export ──────────────────────────────────────────────────────────────
 
 /**
- * PilotHUD — the fullscreen client shell for the pilot page.
+ * PilotHUD: the fullscreen client shell for the pilot page.
  *
  * Receives ROV name and dictionary from the server component (page.tsx)
  * and manages all interactive state locally.
@@ -1912,7 +1909,7 @@ export function PilotHUD({ rov, lang, dict, customConfigs, backHref }: PilotHUDP
   // ── Render ──────────────────────────────────────────────────────────────────
   return (
     <>
-      {/* Keyframe for the status dot pulse — injected once as a style tag */}
+      {/* Keyframe for the status dot pulse, injected once as a style tag */}
       <style>{`
         @keyframes hud-pulse {
           0%, 100% { opacity: 1; }
@@ -1930,7 +1927,7 @@ export function PilotHUD({ rov, lang, dict, customConfigs, backHref }: PilotHUDP
         style={{
           display: "flex",
           flexDirection: "column",
-          height: "100dvh", // dynamic viewport height — accounts for mobile browser chrome
+          height: "100dvh", // dynamic viewport height, accounts for mobile browser chrome
           overflow: "hidden",
           background: "var(--d-bg)",
           color: "var(--d-text)",
