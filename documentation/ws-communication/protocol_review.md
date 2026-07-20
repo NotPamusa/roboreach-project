@@ -12,7 +12,7 @@ The original protocol is described in [`communication_protocol.md`](./communicat
 | Relay routing        | `relay/index.ts`, `relay/registry.ts`                  | forwards `command` user→ROV; stops ROV on user drop |
 | Browser client (old) | `lib/ws/client.ts` (`ROVClient`)                       | minimal, being replaced |
 | Browser client (new) | `app/[lang]/pilot/[rovId]/hooks/use-rov-connection.ts` | reconnect, ping/pong, disconnect-with-stop |
-| Firmware             | `firmware/esp32_main/sketch/ws_test4/ws_test4.ino`     | registers, receives `command` |
+| Firmware             | `firmware/esp32_controller/sketch/ws_test4/ws_test4.ino`     | registers, receives `command` |
 
 The core shape is right: JSON envelopes with a `type` discriminator, a relay that survives NAT/firewalls, and a fire-and-forget command stream. The problems below are about expressiveness, feedback, and safety — not the architecture.
 

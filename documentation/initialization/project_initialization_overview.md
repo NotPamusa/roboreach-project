@@ -27,7 +27,7 @@ npx shadcn@latest add button card
 
 ## 4. Boilerplate & Directory Structure
 We built the folder structure required for our multi-service application:
-- **`app/`**: Created the Next.js pages for `/(auth)/login`, `/lobby`, `/pilot/[rovId]`, and `/admin`.
+- **`app/`**: Created the Next.js pages for `/(auth)/login`, `/home`, `/pilot/[rovId]`, and `/admin`.
 - **`lib/`**: Set up the Supabase browser and server-side clients, a Zustand store for ROV state, and the browser-side WebSocket client.
 - **`relay/`**: Created a standalone Node.js WebSocket server (`index.ts`, `registry.ts`, `types.ts`) to manage ROV-to-browser pairing and telemetry outside of the Next.js lifecycle.
 

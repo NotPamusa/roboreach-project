@@ -98,15 +98,16 @@ Arduino provides an official CLI tool to check compliance automatically before y
 
 ## 7. Doing the First Submission (RoboReach Library Status)
 
-As of writing, the RoboReach library's `main` branch has no Git tags. `library.properties` says `version=1.0.2`, but the registry only reads tagged commits (or GitHub Releases, which create a tag automatically) — it ignores commit messages and whatever `library.properties` says on an untagged branch. So the first real step is not code changes, it's tagging.
+As of writing, the RoboReach library's `main` branch has no Git tags. `library.properties` says `version=1.1.0` (ESP32 + ESP8266 support), but the registry only reads tagged commits (or GitHub Releases, which create a tag automatically) — it ignores commit messages and whatever `library.properties` says on an untagged branch. So the first real step is not code changes, it's tagging.
 
 Steps to submit for the first time:
 
 1. Confirm the commit on `main` you want as the first public release is fully compliant (correct `library.properties`, no `.exe` or `.development` files, examples present).
-2. Tag that commit and push the tag:
+2. Tag that commit and push the tag (match the tag to the current
+   `library.properties` version, `1.1.0`):
    ```
-   git tag -a v1.0.2 -m "Version 1.0.2 - ESP32-CAM video streaming support"
-   git push origin v1.0.2
+   git tag -a v1.1.0 -m "Version 1.1.0 - ESP8266 motor-board support"
+   git push origin v1.1.0
    ```
    A GitHub Release created from that commit works too — it tags automatically.
 3. Run `arduino-lint --compliance strict` locally against the repo root to catch anything before submitting.

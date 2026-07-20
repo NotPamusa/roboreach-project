@@ -162,6 +162,6 @@ To get a ROV running for the first time:
 
 ## 9. Relationship to the rest of the project
 
-- The library is the reference implementation of the "rov" role in the [communication protocol](../ws-communication/protocol.md). The flat test sketch at [`firmware/esp32_main/sketch/ws_test5/`](../../firmware/esp32_main/sketch/ws_test5/) implements the same behaviour without the class abstraction, and the library was reshaped from it.
+- The library is the reference implementation of the "rov" role in the [communication protocol](../ws-communication/protocol.md). The flat test sketch at [`firmware/esp32_controller/sketch/ws_test5/`](../../firmware/esp32_controller/sketch/ws_test5/) implements the same behaviour without the class abstraction, and the library was reshaped from it.
 - The relay server and the browser's pilot-side hook are the two other implementations of the same protocol; all three must agree on the message shapes.
 - The library source lives in this repo for context at [`firmware/RoboReachLIBRARY/RoboReach/`](../../firmware/RoboReachLIBRARY/RoboReach/), mirrored to its own public repository for distribution through the Arduino Library Manager.

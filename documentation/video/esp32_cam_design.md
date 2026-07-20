@@ -5,7 +5,8 @@ sensor), that streams first-person video into the pilot page next to the
 four pool cameras. This document records the decided architecture and the
 alternatives that were weighed. The chosen path is now implemented across:
 
-- **Firmware:** the RoboReach Arduino library v1.0.2
+- **Firmware:** the RoboReach Arduino library (camera support landed in
+  v1.0.2; the library is now at v1.1.0 per `library.properties`)
   (`firmware/RoboReachLIBRARY/RoboReach/`, `RoboReach.beginCamera(...)` and
   the CameraStream example).
 - **Relay:** `relay/types.ts` (role `rovCam`, `cam_info`), `relay/registry.ts`

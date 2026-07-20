@@ -23,5 +23,5 @@ By starting simple, we eliminate variables like firewalls, routers, or Node.js s
 When the browser connects, the ESP32 logs the connection and sends a "Hello from ESP32!" message. Any text sent by the browser is simply "echoed" back to the browser by the ESP32. This proved two-way communication was functional.
 
 ## Files
-- [ws_localTest1.ino](../../firmware/esp32_main/sketch/ws_localTest1/ws_localTest1.ino) (Arduino IDE requires .ino file with the code to be inside a folder with the same name as the code file)
+- [ws_localTest1.ino](../../firmware/esp32_controller/sketch/ws_localTest1/ws_localTest1.ino) (Arduino IDE requires .ino file with the code to be inside a folder with the same name as the code file)
 - [wsSimpleTest1.html](../../firmware/test/wsSimpleTest1.html)

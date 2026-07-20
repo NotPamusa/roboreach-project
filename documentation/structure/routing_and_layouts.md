@@ -10,13 +10,13 @@ Our application is divided into several main sections:
 
 ### 1. `(app)/` — Authenticated Users
 - **URL Impact**: None.
-- **Purpose**: Any page inside `(app)/` automatically gets the layout for authenticated users, which includes the main `<Navbar>` and the `<BubblesLayer>` background.
-- **Contents**: Currently contains the `/home` page. As more protected pages are added (e.g., profile, settings), they will be placed here to inherit the authenticated shell.
+- **Purpose**: Any page inside `(app)/` automatically gets the layout for authenticated users (`(app)/layout.tsx`), which includes the main `<Navbar>` and the `<BubblesLayer>` background (no footer).
+- **Contents**: The full-account pages: `/home`, `/editions` (and its `[editionId]`, `manage`, and `teams/[teamId]` sub-routes), `/my-team`, and `/teaching`.
 
-### 2. `(guest)/` — Anonymous / Guest Users
+### 2. `(shared)/` — Guests and Full Accounts
 - **URL Impact**: None.
-- **Purpose**: Guest users (who sign in anonymously via Supabase) require a different layout. This layout provides a `<GuestNavbar>`, a `<Footer>`, and the `<EnsureSession>` wrapper to guarantee an anonymous session exists before rendering.
-- **Contents**: Includes the `/my-rovs` page, where guests can view and claim their ROVs before registering for a full account.
+- **Purpose**: Pages that both guests and full accounts can reach. Rather than a separate guest route group, a **single** `(shared)/layout.tsx` detects the visitor server-side and adapts the chrome: a full account gets the regular `<Navbar>` (no `<EnsureSession>`), while a guest (anonymous, or no session yet) gets `<GuestNavbar>` plus the `<EnsureSession>` wrapper that provisions the anonymous Supabase session before rendering. Both variants get the `<BubblesLayer>` background and a `<Footer>`.
+- **Contents**: `/my-rovs` (and its `[rovId]/settings` sub-route), where a guest views and claims their ROV before registering for a full account, and `/pilot-controls`, the controls editor.
 
 ### 3. `(auth)/` — Authentication Pages
 - **URL Impact**: None.
@@ -26,27 +26,33 @@ Our application is divided into several main sections:
 - **URL Impact**: `/[lang]/pilot/[rovId]`
 - **Purpose**: The pilot HUD is an immersive, full-screen interface. It explicitly does **not** belong in `(app)` or `(guest)` because it shouldn't have a Navbar, Footer, or background bubbles. It sits directly in the `[lang]` folder so it only uses the root `layout.tsx` with zero additional UI chrome.
 
-## Shared Page Components
+## Pages shared between guests and full accounts
 
-When a page needs to appear in multiple layout contexts (e.g., the `my-rovs` page needs to be accessible to both guests and fully authenticated users), we avoid duplicating the page logic.
+When a page needs to work for both guests and fully authenticated users (e.g., `/my-rovs` and `/pilot-controls`), we do **not** duplicate the page under two route groups. Instead, the page lives once inside the `(shared)/` group, and the single `(shared)/layout.tsx` handles the difference in chrome.
 
-Instead, we use a **shared page component** pattern:
+The layout detects the visitor server-side (the same check `proxy.ts` uses) and branches:
 
-1. **Extract UI**: The actual page logic and UI are extracted into a shared component inside the `components/` directory (e.g., `components/my-rovs-page.tsx`).
-2. **Thin Wrappers**: We create thin `page.tsx` wrapper files inside the respective route groups.
-
-### Example Structure:
 ```text
-components/
-  my-rovs-page.tsx        ← Core UI logic lives here
-
-app/[lang]/
-  (app)/
-    my-rovs/
-      page.tsx            ← Renders <MyRovsPage />, inherits authenticated Navbar
-  (guest)/
-    my-rovs/
-      page.tsx            ← Renders <MyRovsPage />, inherits GuestNavbar + EnsureSession
+app/[lang]/(shared)/
+  layout.tsx              ← detects full user vs guest, swaps Navbar/GuestNavbar,
+                            wraps guests in <EnsureSession>, adds Footer + Bubbles
+  my-rovs/
+    page.tsx              ← one page, rendered under whichever shell the layout chose
+    [rovId]/settings/
+      page.tsx
+  pilot-controls/
+    page.tsx
 ```
 
-The shared `<MyRovsPage />` component can accept the user's session state as a prop to conditionally render features (e.g., allowing authenticated users to join an edition, while restricting guests to just viewing the ROV). This ensures a single source of truth for the UI while respecting the different layout shells.
+```ts
+// (shared)/layout.tsx — the branch that adapts the shell
+const user = await getCachedUser();
+const isFullUser =
+  !!user &&
+  user.is_anonymous !== true &&
+  user.app_metadata?.provider !== "anonymous";
+
+// isFullUser ? <Navbar> : <GuestNavbar> inside <EnsureSession>
+```
+
+This keeps a single source of truth for the page (no duplicated `page.tsx`, no shared `components/*-page.tsx` wrapper) while still giving guests and full accounts the right navigation shell.

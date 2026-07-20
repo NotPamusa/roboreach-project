@@ -21,6 +21,6 @@ Additionally, this test introduced **JSON payloads**. Instead of raw strings, we
 3. **Commands:** When the user clicks "Forward", the browser sends `{"type": "command", "instruction": "forward"}`. The Node.js server receives it and instantly forwards it to the ESP32. The ESP32 parses the JSON and prints `==> EXECUTING COMMAND: forward <==`.
 
 ## Files
-- [ws_test2.ino](../../firmware/esp32_main/sketch/ws_test2/ws_test2.ino)
+- [ws_test2.ino](../../firmware/esp32_controller/sketch/ws_test2/ws_test2.ino)
 - [wsTestPage.html](../../firmware/test/wsTestPage.html)
 - [relay/index.ts](../../relay/index.ts)

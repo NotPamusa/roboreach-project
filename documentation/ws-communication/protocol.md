@@ -1,6 +1,6 @@
 # RoboReach Communication Protocol
 
-How the pilot's browser, the relay server, and the ROV (ESP32) talk over WebSockets. This is the authoritative spec — it supersedes [`communication_protocol.md`](./communication_protocol.md). The reasoning behind the design is in [`protocol_review.md`](./protocol_review.md). Implemented across the relay (`relay/`), the browser hook (`app/[lang]/pilot/[rovId]/hooks/use-rov-connection.ts`), and the RoboReach Arduino library (`firmware/RoboReachLIBRARY/RoboReach/`, section 6). The flat test firmware `firmware/esp32_main/sketch/ws_test5/` implements the same rov side without the library abstraction.
+How the pilot's browser, the relay server, and the ROV (ESP32) talk over WebSockets. This is the authoritative spec — it supersedes [`communication_protocol.md`](./communication_protocol.md). The reasoning behind the design is in [`protocol_review.md`](./protocol_review.md). Implemented across the relay (`relay/`), the browser hook (`app/[lang]/pilot/[rovId]/hooks/use-rov-connection.ts`), and the RoboReach Arduino library (`firmware/RoboReachLIBRARY/RoboReach/`, section 6). The flat test firmware `firmware/esp32_controller/sketch/ws_test5/` implements the same rov side without the library abstraction.
 
 ## 1. The big picture
 

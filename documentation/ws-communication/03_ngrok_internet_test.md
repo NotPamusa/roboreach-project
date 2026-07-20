@@ -23,6 +23,6 @@ Testing over Ngrok proves that:
 The flow is exactly the same as Test 2 (Registration -> Command Routing), but the data travels through Ngrok's encrypted tunnels across the public internet before hitting the local Node.js server.
 
 ## Files
-- [ws_test3.ino](../../firmware/esp32_main/sketch/ws_test3/ws_test3.ino)
+- [ws_test3.ino](../../firmware/esp32_controller/sketch/ws_test3/ws_test3.ino)
 - [wsTestPage.html](../../firmware/test/wsTestPage.html)
 - [relay/index.ts](../../relay/index.ts)
