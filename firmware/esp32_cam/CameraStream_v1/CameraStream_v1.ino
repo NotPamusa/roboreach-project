@@ -17,8 +17,6 @@
 
 #include <RoboReach.h>
 
-#include <RoboReach.h>
-
 // --- CONFIGURATION ---
 // Fill these in with your own details:
 const char *WIFI_SSID = "YourWiFiName";
